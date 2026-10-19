@@ -1,0 +1,17 @@
+{
+  "name": "PathGo Campus Delivery",
+  "short_name": "PathGo",
+  "description": "A little help getting there. UWGB student delivery pilot.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fcfbf7",
+  "theme_color": "#164c3b",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

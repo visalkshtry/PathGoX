@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#164c3b" />
+    <meta
+      name="description"
+      content="PathGo: a student-built campus delivery pilot for UW–Green Bay. Request a handoff, follow its progress, and explore robot delivery."
+    />
+    <title>PathGo — A little help getting there.</title>
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <!-- SVG ICONS -->
+    <svg class="sr-only" aria-hidden="true" focusable="false">
+      <symbol id="i-pin" viewBox="0 0 24 24">
+        <path
+          d="M12 22s7-5.4 7-12A7 7 0 0 0 5 10c0 6.6 7 12 7 12z"
+          fill="currentColor"
+        />
+        <circle cx="12" cy="10" r="2.5" fill="#fff" />
+      </symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24">
+        <path
+          d="M4 6h16v12H4z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+        <path
+          d="M4 7l8 6 8-6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+      </symbol>
+      <symbol id="i-user" viewBox="0 0 24 24">
+        <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4z" fill="currentColor" />
+        <path
+          d="M4 20a8 8 0 0 1 16 0"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+      </symbol>
+      <symbol id="i-food" viewBox="0 0 24 24">
+        <path d="M4 10h16v2H4z" fill="currentColor" />
+        <path
+          d="M6 12c0 4 2.5 7 6 7s6-3 6-7"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+        <path
+          d="M8 8h8"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="i-bag" viewBox="0 0 24 24">
+        <path
+          d="M6 8h12l-1 13H7L6 8z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+        <path
+          d="M9 8a3 3 0 0 1 6 0"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+      </symbol>
+      <symbol id="i-cart" viewBox="0 0 24 24">
+        <path
+          d="M6 6h15l-2 9H8L6 6z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+        <circle cx="9" cy="20" r="1.5" fill="currentColor" />
+        <circle cx="18" cy="20" r="1.5" fill="currentColor" />
+        <path
+          d="M6 6L5 3H2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path
+          d="M12 5v14M5 12h14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path
+          d="M12 3l2.8 6.2 6.7.6-5 4.3 1.5 6.5L12 17.9 6 20.6l1.5-6.5-5-4.3 6.7-.6L12 3z"
+          fill="currentColor"
+        />
+      </symbol>
+    </svg>
+
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <a class="brand" href="#home" aria-label="PathGo home"
+          ><span class="brand-mark">p<span>↗</span></span
+          ><span>pathgo<span class="brand-period">.</span></span></a
+        >
+        <nav class="nav" aria-label="Main navigation">
+          <a href="#home" data-page="home" class="nav__link is-active"
+            >Discover</a
+          ><a href="#orders" data-page="orders" class="nav__link"
+            >My deliveries <span id="orderCount"></span></a
+          ><a href="#campus" data-page="campus" class="nav__link"
+            >Campus connect</a
+          >
+        </nav>
+        <div class="topbar__actions">
+          <span class="campus-label"
+            ><svg class="icon"><use href="#i-pin"></use></svg> UW–Green
+            Bay</span
+          ><button
+            id="bagButton"
+            class="bag-button"
+            aria-label="Open delivery bag"
+          >
+            <svg class="icon"><use href="#i-bag"></use></svg>
+            <span id="bagCount">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <div class="mode-banner">
+      <span class="container"
+        ><span class="tiny-dot"></span
+        ><strong id="modeLabel">Loading delivery service…</strong
+        ><span id="modeDetail">Checking availability</span
+        ><a href="#campus">How it works ↗</a></span
+      >
+    </div>
+    <main id="main" class="container">
+      <section id="homePage" class="page">
+        <div class="hero">
+          <div class="hero__left">
+            <span class="eyebrow">A CAMPUS THAT MOVES WITH YOU</span>
+            <h1>Your next bite.<br />A little <em>closer.</em></h1>
+            <p>
+              Big study session? Back-to-back classes?<br />Let a little robot
+              do the running.
+            </p>
+            <div class="hero__cta">
+              <button class="btn btn--primary" data-scroll="#stores">
+                Explore the demo <span>↗</span></button
+              ><button class="btn btn--secondary" id="requestButton">
+                I already ordered
+              </button>
+            </div>
+            <div class="hero-foot">
+              <span class="line-icon">↳</span
+              ><span
+                >Built by students. <strong>For life on campus.</strong></span
+              >
+            </div>
+          </div>
+          <div class="hero__right">
+            <div class="hero-art">
+              <div class="orbit orbit-one"></div>
+              <div class="orbit orbit-two"></div>
+              <div class="floating-label label-top">
+                <span class="tiny-dot"></span> Meet your campus co-pilot
+              </div>
+              <img
+                src="assets/robot.svg"
+                class="robot-art"
+                alt="Illustration of a cream and green PathGo delivery robot"
+              />
+              <div class="floating-label label-bottom">
+                <span class="parcel-icon">↗</span
+                ><span
+                  >A smarter campus journey<small
+                    >Autonomous delivery · in development</small
+                  ></span
+                >
+              </div>
+              <span class="art-note">SMALL ROBOT. BIG CAMPUS ENERGY.</span>
+            </div>
+          </div>
+        </div>
+        <div class="benefits">
+          <span><b>01</b> Pick your campus stop</span
+          ><span><b>02</b> Request a delivery</span
+          ><span><b>03</b> Meet us at the handoff</span
+          ><span class="pilot-badge">STUDENT RESEARCH PILOT</span>
+        </div>
+        <section id="stores" class="section">
+          <div class="section__header">
+            <div>
+              <span class="eyebrow">GOOD FOOD. LESS RUNNING.</span>
+              <h2 class="section__title">What’s your campus craving?</h2>
+            </div>
+            <label class="search"
+              ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle
+                  cx="10"
+                  cy="10"
+                  r="6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                />
+                <path
+                  d="m15 15 5 5"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                /></svg
+              ><input
+                id="searchInput"
+                class="search__input"
+                type="search"
+                aria-label="Search sample menu"
+                placeholder="Find your next favorite…"
+            /></label>
+          </div>
+          <div class="browse-toolbar">
+            <div class="categories" aria-label="Menu categories">
+              <button
+                class="cat is-active"
+                data-category="All"
+                aria-pressed="true"
+              >
+                All cravings</button
+              ><button class="cat" data-category="Bowls" aria-pressed="false">
+                Bowls</button
+              ><button class="cat" data-category="Pizza" aria-pressed="false">
+                Pizza</button
+              ><button class="cat" data-category="Wraps" aria-pressed="false">
+                Wraps</button
+              ><button class="cat" data-category="Drinks" aria-pressed="false">
+                Drinks
+              </button>
+            </div>
+            <span class="sample-note">Illustrative menu · sample prices</span>
+          </div>
+          <div id="storeGrid" class="grid" aria-live="polite"></div>
+          <p id="emptyState" class="empty" hidden>
+            No bites found. Try another search or category.
+          </p>
+        </section>
+        <section class="connect-banner">
+          <div class="connect-symbol">↗</div>
+          <div>
+            <span class="eyebrow">ALREADY HAVE A DINING ORDER?</span>
+            <h2>Your food. Our next step.</h2>
+            <p>
+              Order with UWGB Dining, then enter your order reference to explore
+              a campus handoff.
+            </p>
+          </div>
+          <button class="btn btn--primary" id="connectRequest">
+            Connect an order ↗
+          </button>
+        </section>
+        <section class="how-section">
+          <div>
+            <span class="eyebrow">LESS WALKING. MORE LIVING.</span>
+            <h2>A little help<br />getting there.</h2>
+            <p>
+              PathGo is a student-built delivery project exploring how mobile
+              robots can support everyday campus life.
+            </p>
+          </div>
+          <div class="how-card">
+            <span>01 / ORDER</span>
+            <h3>Keep your usual routine.</h3>
+            <p>
+              Use the official dining app for food and payment. PathGo handles
+              the delivery request separately.
+            </p>
+          </div>
+          <div class="how-card">
+            <span>02 / FOLLOW</span>
+            <h3>Know the next step.</h3>
+            <p>
+              Follow team-updated delivery milestones from pickup to your
+              selected campus handoff.
+            </p>
+          </div>
+          <div class="how-card">
+            <span>03 / MEET</span>
+            <h3>A friendly handoff.</h3>
+            <p>
+              Meet at your selected entrance. Pilot requests need team
+              confirmation before a trip begins.
+            </p>
+          </div>
+        </section>
+      </section>
+      <section id="ordersPage" class="page" hidden>
+        <div class="page-heading">
+          <div>
+            <span class="eyebrow">EVERY LITTLE JOURNEY</span>
+            <h1>My deliveries<span>.</span></h1>
+            <p>Follow your requests from first click to final handoff.</p>
+          </div>
+          <button class="btn btn--secondary" id="refreshOrders">
+            Refresh status ↻
+          </button>
+        </div>
+        <div id="ordersList"></div>
+      </section>
+      <section id="campusPage" class="page" hidden>
+        <div class="page-heading">
+          <div>
+            <span class="eyebrow">YOUR CAMPUS, CONNECTED</span>
+            <h1>One more connection<span>.</span></h1>
+            <p>Start with the dining app you already use.</p>
+          </div>
+        </div>
+        <div class="campus-grid">
+          <article class="info-card">
+            <span class="tag">OFFICIAL CAMPUS SERVICE</span>
+            <h2>UWGB Dining</h2>
+            <p>
+              UWGB uses Transact Mobile Ordering. Place and pay for your food
+              order in the official app, then return here with its reference.
+            </p>
+            <a
+              class="btn btn--primary"
+              href="https://www.uwgb.edu/dining/green-bay/uwgb-dining-app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Open UWGB Dining ↗</a
+            >
+            <p class="fine">
+              This opens UWGB’s official dining page with iPhone and Android app
+              links.
+            </p>
+          </article>
+          <article class="info-card">
+            <span class="tag peach">CONNECTION STATUS</span>
+            <h2>A transparent first step.</h2>
+            <dl class="connection-list">
+              <div>
+                <dt>Official dining app link</dt>
+                <dd>Available</dd>
+              </div>
+              <div>
+                <dt>Order reference</dt>
+                <dd>Manual entry</dd>
+              </div>
+              <div>
+                <dt>Automatic Transact sync</dt>
+                <dd>Not connected</dd>
+              </div>
+              <div>
+                <dt>Campus single sign-on</dt>
+                <dd>Not connected</dd>
+              </div>
+              <div>
+                <dt>Robot telemetry & control</dt>
+                <dd>Not connected</dd>
+              </div>
+            </dl>
+            <p class="fine">
+              Automatic syncing requires approved access from UWGB and its
+              dining provider. PathGo never asks for your campus password.
+            </p>
+          </article>
+        </div>
+        <section class="section">
+          <h2>Proposed handoff locations</h2>
+          <p class="muted">
+            Illustrative pilot stops. Availability and accessible routes need
+            campus approval.
+          </p>
+          <div id="locationGrid" class="location-grid"></div>
+        </section>
+        <div class="notice">
+          PathGo is an independent student research project, not an official
+          UWGB service. Demo requests do not order food or move a robot. No
+          payment is collected here.
+        </div>
+      </section>
+      <section id="dispatchPage" class="page" hidden>
+        <div class="page-heading">
+          <div>
+            <span class="eyebrow">PATHGO OPERATIONS</span>
+            <h1>Campus dispatch<span>.</span></h1>
+            <p>
+              Confirm a request and update each supervised delivery milestone.
+            </p>
+          </div>
+          <button class="btn btn--secondary" id="dispatchRefresh">
+            Refresh queue ↻
+          </button>
+        </div>
+        <div id="dispatchAccess"></div>
+        <div id="dispatchSummary" class="dispatch-summary"></div>
+        <div id="dispatchList"></div>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="container footer__inner">
+        <a class="brand" href="#home"
+          >pathgo<span class="brand-period">.</span></a
+        >
+        <p>
+          A little help getting there.<br /><small
+            >Student-built at UW–Green Bay · Independent research project</small
+          >
+        </p>
+        <nav class="footer__links">
+          <a href="#campus">Campus connect</a
+          ><a href="#dispatch">Team dispatch</a
+          ><button class="text-btn" id="privacyButton">Privacy & data</button>
+        </nav>
+      </div>
+    </footer>
+    <dialog id="bagDialog" aria-labelledby="bagTitle">
+      <div class="dialog-header">
+        <div>
+          <span class="eyebrow">ONE LITTLE DELIVERY</span>
+          <h2 id="bagTitle">Your bag<span>.</span></h2>
+        </div>
+        <button class="close-btn" data-close aria-label="Close bag">×</button>
+      </div>
+      <div id="bagItems"></div>
+      <form id="requestForm">
+        <div class="form-pair">
+          <label>Pick up from<select name="pickup" required></select></label
+          ><label
+            >Meet me at<select name="destination" required></select
+          ></label>
+        </div>
+        <label
+          >First name<input
+            name="name"
+            autocomplete="given-name"
+            minlength="2"
+            maxlength="60"
+            placeholder="What should we call you?"
+            required /></label
+        ><label
+          >Dining order reference
+          <span id="referenceHint">(optional in demo)</span
+          ><input
+            name="reference"
+            maxlength="80"
+            placeholder="Reference from your dining receipt" /></label
+        ><label
+          >Handoff note <span>(optional)</span
+          ><textarea
+            name="notes"
+            rows="2"
+            maxlength="300"
+            placeholder="For example: I’ll meet you at the main entrance."
+          ></textarea>
+        </label>
+        <p class="fine" id="checkoutNote">
+          Demo only. Sample prices are illustrative. No food will be ordered and
+          no payment will be charged.
+        </p>
+        <p id="formError" class="error" role="alert"></p>
+        <button id="submitRequest" class="btn btn--primary wide" type="submit">
+          Create demo delivery ↗
+        </button>
+      </form>
+    </dialog>
+    <dialog id="trackDialog" aria-labelledby="trackTitle">
+      <div class="dialog-header">
+        <div>
+          <span class="eyebrow">YOUR CAMPUS JOURNEY</span>
+          <h2 id="trackTitle">Delivery details</h2>
+        </div>
+        <button class="close-btn" data-close aria-label="Close tracking">
+          ×
+        </button>
+      </div>
+      <div id="trackingContent"></div>
+    </dialog>
+    <dialog id="privacyDialog" aria-labelledby="privacyTitle">
+      <div class="dialog-header">
+        <h2 id="privacyTitle">Your data</h2>
+        <button class="close-btn" data-close aria-label="Close privacy details">
+          ×
+        </button>
+      </div>
+      <p>
+        Demo deliveries and your bag stay in this browser. Pilot requests store
+        your first name, order reference, locations, notes, and status history
+        for seven days. Do not include payment details, passwords, or sensitive
+        personal information.
+      </p>
+      <p>
+        Pilot tracking keys are stored on this device so you can reopen your
+        requests. Use your own device. Clearing this browser removes your
+        tracking access; it does not delete a submitted pilot request.
+      </p>
+      <button class="btn btn--secondary" id="clearData">
+        Clear this device’s PathGo data
+      </button>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

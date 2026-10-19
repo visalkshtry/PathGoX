@@ -1,0 +1,19 @@
+{
+  "name": "pathgo-uwgb",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PathGo campus delivery pilot for UW–Green Bay",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}
