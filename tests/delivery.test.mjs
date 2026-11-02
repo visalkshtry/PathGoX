@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createService } from "../server/service.js";
-import { validateRequest, canTransition, STAGES } from "../frontend/domain.js";
+import { validateRequest, canTransition, STAGES, MENU, isPricedItem } from "../frontend/domain.js";
 import handler from "../api/deliveries.js";
 const operatorToken = "test-operator-key-with-32-plus-characters";
 const request = {
@@ -50,12 +50,12 @@ test("live service requires a strong configured dispatch secret", async () => {
     "demo",
   );
 });
-test("live input rejects invalid stops, same stops, missing reference and sample purchases", () => {
+test("live input rejects invalid stops, same stops, missing reference and menu purchases", () => {
   for (const patch of [
     { pickup: "off-campus" },
     { destination: "union" },
     { reference: "" },
-    { items: [{ id: "bowl", qty: 1 }] },
+    { items: [{ id: "walking-tacos", qty: 1 }] },
   ])
     assert.throws(() =>
       validateRequest({ ...request, ...patch }, { live: true }),
@@ -63,9 +63,28 @@ test("live input rejects invalid stops, same stops, missing reference and sample
 });
 test("demo permits optional reference but validates quantity", () => {
   assert.equal(validateRequest({ ...request, reference: "" }).source, "demo");
+  assert.deepEqual(
+    validateRequest({
+      ...request,
+      pickup: "phoenix-club",
+      items: [{ id: "walking-tacos", qty: 1 }],
+    }).items,
+    [{ id: "walking-tacos", qty: 1 }],
+  );
+  const fullBag = MENU.filter(isPricedItem).map(({ id }) => ({ id, qty: 1 }));
+  assert.deepEqual(
+    validateRequest({ ...request, items: fullBag }).items,
+    fullBag,
+    "The expanded menu must not truncate bags with more than 10 distinct items",
+  );
   for (const qty of [-1, 0, 11, 1.5])
     assert.throws(() =>
-      validateRequest({ ...request, items: [{ id: "bowl", qty }] }),
+      validateRequest({ ...request, items: [{ id: "walking-tacos", qty }] }),
+    );
+  for (const id of ["pc-combo-meals", "no-drink-campus-cupboard"])
+    assert.throws(
+      () => validateRequest({ ...request, items: [{ id, qty: 1 }] }),
+      /Check the items in your bag/,
     );
 });
 test("creates a private request and does not leak token hash", async () => {

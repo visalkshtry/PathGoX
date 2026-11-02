@@ -8,17 +8,21 @@ const html = await readFile(
   new URL("../frontend/main.html", import.meta.url),
   "utf8",
 );
+const css = await readFile(new URL("../frontend/styles.css", import.meta.url), "utf8");
 const script = (
   await readFile(new URL("../frontend/app.js", import.meta.url), "utf8")
 ).replace(/^import\s*\{[\s\S]*?\}\s*from\s*["']\.\/domain\.js["'];?/, "");
 const settle = () => new Promise((r) => setTimeout(r, 20));
-async function browser({ service, stored = {} } = {}) {
+async function browser({ service, stored = {}, sessionStored = {}, fetcher } = {}) {
   const dom = new JSDOM(html, {
     url: "https://pathgo.test/",
     runScripts: "outside-only",
     pretendToBeVisual: true,
   });
   const w = dom.window;
+  const style = w.document.createElement("style");
+  style.textContent = css;
+  w.document.head.append(style);
   const errors = [];
   w.addEventListener("error", (e) => errors.push(e.message));
   Object.assign(w, domain);
@@ -30,8 +34,10 @@ async function browser({ service, stored = {} } = {}) {
   };
   w.HTMLDialogElement.prototype.close = function () {
     this.open = false;
+    this.dispatchEvent(new w.Event("close"));
   };
   w.fetch = async (url, options) => {
+    if (fetcher) return fetcher(url, options);
     const u = new URL(url, w.location.href);
     const r = service
       ? await service({
@@ -48,6 +54,7 @@ async function browser({ service, stored = {} } = {}) {
     };
   };
   for (const [k, v] of Object.entries(stored)) w.localStorage.setItem(k, v);
+  for (const [k, v] of Object.entries(sessionStored)) w.sessionStorage.setItem(k, v);
   w.eval(script);
   await settle();
   return { w, doc: w.document, close: () => w.close(), errors };
@@ -63,21 +70,54 @@ function type(w, input, value) {
 }
 
 test("storefront demo supports searching, bag quantity, request, full timeline, and reload", async () => {
-  const b = await browser();
+  const b = await browser({
+    stored: {
+      "pathgo:cart": JSON.stringify([
+        { id: "bowl", qty: 1 },
+        { id: "pc-combo-meals", qty: 1 },
+        { id: "no-drink-campus-cupboard", qty: 1 },
+      ]),
+    },
+  });
   try {
     const { w, doc } = b;
+    assert.equal(doc.querySelector("#bagCount").textContent, "0");
+    assert.equal(doc.querySelectorAll("#storeGrid .card").length, 42);
+    assert.equal(doc.querySelectorAll("[data-add]").length, 40);
+    assert.equal(doc.querySelectorAll('#storeGrid img[loading="lazy"][width="960"][height="640"]').length, 40);
+    doc.querySelector('[data-category="Drinks"]').click();
+    assert.equal(doc.querySelectorAll("#storeGrid .card").length, 18);
+    assert.equal(doc.querySelectorAll("[data-add]").length, 17);
+    type(w, doc.querySelector("#searchInput"), "bubblr");
+    await settle();
     assert.equal(doc.querySelectorAll("[data-add]").length, 4);
+    doc.querySelector('[data-category="Pizza"]').click();
+    assert.equal(doc.querySelectorAll("[data-add]").length, 0);
+    assert.match(doc.querySelector("#menuResults").textContent, /0 items in Pizza/);
+    doc.querySelector("#resetFilters").click();
+    assert.equal(doc.querySelector("#searchInput").value, "");
+    assert.equal(doc.querySelectorAll("[data-add]").length, 40);
+    doc.querySelector('[data-category="Combo Meals"]').click();
+    assert.equal(doc.querySelectorAll("#storeGrid .card").length, 1);
+    assert.equal(doc.querySelector("[data-add]"), null);
+    assert.equal(doc.querySelector("#storeGrid img"), null);
+    assert.match(doc.querySelector("#storeGrid").textContent, /Price not listed/);
+    doc.querySelector('[data-category="All"]').click();
     type(w, doc.querySelector("#searchInput"), "no-such-food");
+    await settle();
     assert.equal(doc.querySelector("#emptyState").hidden, false);
     type(w, doc.querySelector("#searchInput"), "");
-    doc.querySelector('[data-add="bowl"]').click();
-    doc.querySelector('[data-add="bowl"]').click();
+    await settle();
+    doc.querySelector('[data-add="walking-tacos"]').click();
+    doc.querySelector('[data-add="walking-tacos"]').click();
     assert.equal(doc.querySelector("#bagCount").textContent, "2");
     doc.querySelector("#bagButton").click();
     assert.equal(doc.querySelector("#bagDialog").open, true);
     doc.querySelector('[data-delta="-1"]').click();
     assert.equal(doc.querySelector("#bagCount").textContent, "1");
+    assert.equal(doc.querySelector(".bag-total strong").textContent, "$6.50");
     const form = doc.querySelector("#requestForm");
+    form.elements.pickup.value = "phoenix-club";
     form.elements.name.value = "Bishal";
     form.elements.notes.value = "<img src=x onerror=alert(1)>";
     submit(w, form);
@@ -119,6 +159,200 @@ test("storefront demo supports searching, bag quantity, request, full timeline, 
   }
 });
 
+test("budget filtering, sorting, and the running bag preserve quantities and keyboard focus", async () => {
+  const b = await browser();
+  try {
+    const { w, doc } = b;
+    const prices = () => [...doc.querySelectorAll("[data-add]")].map((button) => domain.MENU.find((item) => item.id === button.dataset.add).price);
+    doc.querySelector("#budgetFilter").click();
+    assert(prices().length > 0 && prices().every((price) => price <= 5));
+    const sort = doc.querySelector("#menuSort");
+    sort.value = "price-low";
+    sort.dispatchEvent(new w.Event("change"));
+    assert.deepEqual(prices(), [...prices()].sort((a, b) => a - b));
+    type(w, doc.querySelector("#searchInput"), "pizza");
+    assert.equal(doc.querySelectorAll("[data-add]").length, 0);
+    doc.querySelector("#resetFilters").click();
+    assert.equal(sort.value, "menu");
+    assert.equal(doc.querySelector("#budgetFilter").getAttribute("aria-pressed"), "false");
+    doc.querySelector('[data-add="walking-tacos"]').click();
+    doc.querySelector('[data-add="walking-tacos"]').click();
+    assert.equal(doc.querySelector("#cartDock").hidden, false);
+    assert.equal(doc.querySelector("#dockTotal").textContent, "$13.00");
+    assert.equal(doc.querySelector('[data-cart-qty="walking-tacos"]').textContent, "2 in bag");
+    doc.querySelector("#cartDock").click();
+    assert.equal(doc.querySelector("#cartDock").hidden, true);
+    const minus = doc.querySelector('[data-qty="walking-tacos"][data-delta="-1"]');
+    minus.focus();
+    minus.click();
+    assert.equal(doc.activeElement.dataset.qty, "walking-tacos");
+    assert.equal(doc.activeElement.dataset.delta, "-1");
+    for (let i = 0; i < 9; i++) doc.querySelector('[data-qty="walking-tacos"][data-delta="1"]').click();
+    assert.equal(doc.querySelector('[data-qty="walking-tacos"][data-delta="1"]').disabled, true);
+    assert.equal(doc.querySelector('[data-add="walking-tacos"]').disabled, true);
+    doc.querySelector("#bagDialog").dispatchEvent(new w.Event("cancel", { cancelable: true }));
+    assert.equal(doc.querySelector("#dockTotal").textContent, "$65.00");
+    w.location.hash = "orders";
+    await settle();
+    assert.equal(doc.querySelector("#cartDock").hidden, true);
+    assert.deepEqual(b.errors, []);
+  } finally {
+    b.close();
+  }
+});
+
+test("checkout drafts survive a tab reload and Phoenix Club bags retain the correct pickup", async () => {
+  const b = await browser();
+  try {
+    const { w, doc } = b;
+    doc.querySelector("#bagButton").click();
+    const form = doc.querySelector("#requestForm");
+    type(w, form.elements.name, "Bishal");
+    type(w, form.elements.reference, "RECEIPT-42");
+    form.elements.destination.value = "housing";
+    form.elements.destination.dispatchEvent(new w.Event("change", { bubbles: true }));
+    form.elements.pickup.value = "social-house";
+    form.elements.pickup.dispatchEvent(new w.Event("change", { bubbles: true }));
+    doc.querySelector("#bagDialog").close();
+    doc.querySelector('[data-add="walking-tacos"]').click();
+    doc.querySelector("#bagButton").click();
+    assert.equal(form.elements.pickup.value, "phoenix-club");
+    assert.equal(form.elements.pickup.disabled, true);
+    const stored = Object.fromEntries(Object.keys(w.localStorage).map((key) => [key, w.localStorage.getItem(key)]));
+    const sessionStored = Object.fromEntries(Object.keys(w.sessionStorage).map((key) => [key, w.sessionStorage.getItem(key)]));
+    const reloaded = await browser({ stored, sessionStored });
+    try {
+      const nextForm = reloaded.doc.querySelector("#requestForm");
+      assert.equal(nextForm.elements.name.value, "Bishal");
+      assert.equal(nextForm.elements.reference.value, "RECEIPT-42");
+      assert.equal(nextForm.elements.destination.value, "housing");
+      reloaded.doc.querySelector("#bagButton").click();
+      submit(reloaded.w, nextForm);
+      await settle();
+      assert.equal(reloaded.doc.querySelector("#trackDialog").open, true);
+      assert.equal(reloaded.w.sessionStorage.getItem("pathgo:request-draft"), null);
+      const orders = JSON.parse(reloaded.w.localStorage.getItem("pathgo:demo-orders"));
+      assert.equal(orders[0].pickup, "phoenix-club");
+      assert.equal(orders[0].destination, "housing");
+      assert.deepEqual(reloaded.errors, []);
+    } finally {
+      reloaded.close();
+    }
+  } finally {
+    b.close();
+  }
+});
+
+test("malformed stored history does not prevent valid deliveries from opening", async () => {
+  const at = "2026-11-01T18:00:00.000Z";
+  const b = await browser({ stored: {
+    "pathgo:demo-orders": JSON.stringify([null, {}, { id: "a".repeat(24), name: "Bishal", pickup: "union", destination: "library", status: "requested", createdAt: at, events: [null, { status: "requested", at }] }]),
+    "pathgo:pilot-entries": JSON.stringify([null, {}, { id: "invalid", key: "invalid" }]),
+  } });
+  try {
+    b.w.location.hash = "orders";
+    await settle();
+    assert.equal(b.doc.querySelectorAll(".order-card").length, 1);
+    b.doc.querySelector("[data-track]").click();
+    await settle();
+    assert.equal(b.doc.querySelector("#trackDialog").open, true);
+    assert.equal(b.doc.querySelector("#trackTitle").textContent, "Request received");
+    assert.deepEqual(b.errors, []);
+  } finally {
+    b.close();
+  }
+});
+
+test("service failures offer retry and loading controls recover when the connection returns", async () => {
+  let respond;
+  const b = await browser({ fetcher: () => new Promise((resolve) => { respond = resolve; }) });
+  try {
+    const { doc } = b;
+    assert.equal(doc.querySelector("#bagButton").disabled, true);
+    assert.equal(doc.querySelector("[data-add]").disabled, true);
+    respond({ ok: false, json: async () => ({ error: "Unavailable" }) });
+    await settle();
+    assert.equal(doc.querySelector("#modeLabel").textContent, "Offline demo");
+    assert.equal(doc.querySelector("#retryService").hidden, false);
+    assert.equal(doc.querySelector("#bagButton").disabled, false);
+    doc.querySelector("#retryService").click();
+    assert.equal(doc.querySelector("#bagButton").disabled, true);
+    respond({ ok: true, json: async () => ({ mode: "demo" }) });
+    await settle();
+    assert.equal(doc.querySelector("#modeLabel").textContent, "Demo experience");
+    assert.equal(doc.querySelector("#retryService").hidden, true);
+    assert.equal(doc.querySelector("#bagButton").disabled, false);
+    assert.deepEqual(b.errors, []);
+  } finally {
+    b.close();
+  }
+});
+
+test("restored layout uses centered containers, flex navigation, and a menu grid", async () => {
+  const b = await browser();
+  try {
+    const { w, doc } = b;
+    const style = (selector) => w.getComputedStyle(doc.querySelector(selector));
+    assert.equal(style("body").margin, "0px");
+    assert.equal(style(".container").marginInline, "auto");
+    assert.equal(style(".topbar__inner").display, "flex");
+    assert.equal(style(".hero").display, "grid");
+    assert.equal(style("#storeGrid").display, "grid");
+    assert.equal(style(".card__meta").display, "flex");
+  } finally {
+    b.close();
+  }
+});
+
+test("an open bag refreshes safely when another tab changes stored items", async () => {
+  const b = await browser();
+  try {
+    const { w, doc } = b;
+    doc.querySelector("#bagButton").click();
+    w.localStorage.setItem("pathgo:cart", JSON.stringify([
+      null,
+      { id: "walking-tacos", qty: 2 },
+      { id: "walking-tacos", qty: 2 },
+      { id: "pc-combo-meals", qty: 1 },
+      { id: "bowl", qty: 1 },
+    ]));
+    w.dispatchEvent(new w.StorageEvent("storage", { key: "pathgo:cart" }));
+    assert.equal(doc.querySelector("#bagCount").textContent, "4");
+    assert.equal(doc.querySelectorAll(".bag-row").length, 1);
+    assert.equal(doc.querySelector(".bag-total strong").textContent, "$26.00");
+    w.localStorage.setItem("pathgo:cart", '{"invalid":true}');
+    w.dispatchEvent(new w.StorageEvent("storage", { key: "pathgo:cart" }));
+    assert.equal(doc.querySelector("#bagCount").textContent, "0");
+    assert.match(doc.querySelector("#bagItems").textContent, /Your bag is empty/);
+    assert.deepEqual(b.errors, []);
+  } finally {
+    b.close();
+  }
+});
+
+test("dialog padding stays open, backdrop closes, and Escape restores scrolling", async () => {
+  const b = await browser();
+  try {
+    const { w, doc } = b;
+    const dialog = doc.querySelector("#bagDialog");
+    dialog.getBoundingClientRect = () => ({ left: 100, top: 100, right: 500, bottom: 600 });
+    doc.querySelector("#bagButton").click();
+    assert.equal(doc.body.style.overflow, "hidden");
+    dialog.dispatchEvent(new w.MouseEvent("click", { clientX: 110, clientY: 110 }));
+    assert.equal(dialog.open, true);
+    dialog.dispatchEvent(new w.MouseEvent("click", { clientX: 50, clientY: 50 }));
+    assert.equal(dialog.open, false);
+    assert.equal(doc.body.style.overflow, "");
+    doc.querySelector("#bagButton").click();
+    dialog.dispatchEvent(new w.Event("cancel", { cancelable: true }));
+    assert.equal(dialog.open, false);
+    assert.equal(doc.body.style.overflow, "");
+    assert.deepEqual(b.errors, []);
+  } finally {
+    b.close();
+  }
+});
+
 test("storefront pilot submits existing references and operator updates are reflected in tracking", async () => {
   const records = new Map();
   const secret = "dispatch-test-key-longer-than-thirty-two";
@@ -143,7 +377,7 @@ test("storefront pilot submits existing references and operator updates are refl
       doc.querySelector("#modeLabel").textContent,
       "Supervised pilot",
     );
-    doc.querySelector('[data-add="bowl"]').click();
+    doc.querySelector('[data-add="walking-tacos"]').click();
     assert.equal(doc.querySelector("#bagCount").textContent, "0");
     doc.querySelector("#requestButton").click();
     const form = doc.querySelector("#requestForm");

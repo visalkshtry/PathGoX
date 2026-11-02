@@ -8,10 +8,20 @@
       name="description"
       content="PathGo: a student-built campus delivery pilot for UW–Green Bay. Request a handoff, follow its progress, and explore robot delivery."
     />
+    <!-- Open Graph / social sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="PathGo — A little help getting there." />
+    <meta property="og:description" content="Student-built campus delivery pilot for UW–Green Bay. Request a handoff and follow your order." />
+    <meta property="og:image" content="assets/icon.svg" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="PathGo — Campus delivery pilot" />
+    <meta name="twitter:description" content="Student-built campus delivery at UW–Green Bay." />
     <title>PathGo — A little help getting there.</title>
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="modulepreload" href="domain.js" />
+    <link rel="modulepreload" href="app.js" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -23,46 +33,6 @@
           fill="currentColor"
         />
         <circle cx="12" cy="10" r="2.5" fill="#fff" />
-      </symbol>
-      <symbol id="i-mail" viewBox="0 0 24 24">
-        <path
-          d="M4 6h16v12H4z"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        />
-        <path
-          d="M4 7l8 6 8-6"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        />
-      </symbol>
-      <symbol id="i-user" viewBox="0 0 24 24">
-        <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4z" fill="currentColor" />
-        <path
-          d="M4 20a8 8 0 0 1 16 0"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        />
-      </symbol>
-      <symbol id="i-food" viewBox="0 0 24 24">
-        <path d="M4 10h16v2H4z" fill="currentColor" />
-        <path
-          d="M6 12c0 4 2.5 7 6 7s6-3 6-7"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-        />
-        <path
-          d="M8 8h8"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-        />
       </symbol>
       <symbol id="i-bag" viewBox="0 0 24 24">
         <path
@@ -76,38 +46,6 @@
           fill="none"
           stroke="currentColor"
           stroke-width="2"
-        />
-      </symbol>
-      <symbol id="i-cart" viewBox="0 0 24 24">
-        <path
-          d="M6 6h15l-2 9H8L6 6z"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        />
-        <circle cx="9" cy="20" r="1.5" fill="currentColor" />
-        <circle cx="18" cy="20" r="1.5" fill="currentColor" />
-        <path
-          d="M6 6L5 3H2"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-        />
-      </symbol>
-      <symbol id="i-plus" viewBox="0 0 24 24">
-        <path
-          d="M12 5v14M5 12h14"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-        />
-      </symbol>
-      <symbol id="i-star" viewBox="0 0 24 24">
-        <path
-          d="M12 3l2.8 6.2 6.7.6-5 4.3 1.5 6.5L12 17.9 6 20.6l1.5-6.5-5-4.3 6.7-.6L12 3z"
-          fill="currentColor"
         />
       </symbol>
     </svg>
@@ -147,24 +85,28 @@
         ><span class="tiny-dot"></span
         ><strong id="modeLabel">Loading delivery service…</strong
         ><span id="modeDetail">Checking availability</span
+        ><button id="retryService" class="text-btn" type="button" hidden>Retry connection</button
         ><a href="#campus">How it works ↗</a></span
       >
     </div>
-    <main id="main" class="container">
+    <main id="main" class="container" tabindex="-1">
+      <noscript>
+        <p class="notice">Enable JavaScript to browse the menu and create a delivery request, or <a class="small-link" href="https://www.uwgb.edu/dining/green-bay/uwgb-dining-app/">open UWGB Dining</a>.</p>
+      </noscript>
       <section id="homePage" class="page">
         <div class="hero">
           <div class="hero__left">
-            <span class="eyebrow">A CAMPUS THAT MOVES WITH YOU</span>
-            <h1>Your next bite.<br />A little <em>closer.</em></h1>
+            <span class="eyebrow">UW–GREEN BAY · PHOENIX CLUB</span>
+            <h1>Good food.<br />Less <em>running.</em></h1>
             <p>
-              Big study session? Back-to-back classes?<br />Let a little robot
-              do the running.
+              Browse the menu and try a campus handoff. Already ordered with
+              UWGB Dining? Connect your receipt to take the next step.
             </p>
             <div class="hero__cta">
               <button class="btn btn--primary" data-scroll="#stores">
-                Explore the demo <span>↗</span></button
+                Browse the menu <span>↗</span></button
               ><button class="btn btn--secondary" id="requestButton">
-                I already ordered
+                Connect my order
               </button>
             </div>
             <div class="hero-foot">
@@ -185,6 +127,10 @@
                 src="assets/robot.svg"
                 class="robot-art"
                 alt="Illustration of a cream and green PathGo delivery robot"
+                width="520"
+                height="350"
+                decoding="async"
+                fetchpriority="high"
               />
               <div class="floating-label label-bottom">
                 <span class="parcel-icon">↗</span
@@ -208,7 +154,7 @@
           <div class="section__header">
             <div>
               <span class="eyebrow">GOOD FOOD. LESS RUNNING.</span>
-              <h2 class="section__title">What’s your campus craving?</h2>
+              <h2 class="section__title">Phoenix Club menu</h2>
             </div>
             <label class="search"
               ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -229,34 +175,51 @@
                 id="searchInput"
                 class="search__input"
                 type="search"
-                aria-label="Search sample menu"
-                placeholder="Find your next favorite…"
-            /></label>
+                aria-label="Search Phoenix Club menu"
+                placeholder="Search food and drinks…"
+            /><button id="clearSearch" class="clear-search" type="button" aria-label="Clear search" hidden>×</button></label>
           </div>
           <div class="browse-toolbar">
-            <div class="categories" aria-label="Menu categories">
+            <div class="categories" role="group" aria-label="Menu categories">
               <button
                 class="cat is-active"
                 data-category="All"
                 aria-pressed="true"
               >
-                All cravings</button
-              ><button class="cat" data-category="Bowls" aria-pressed="false">
-                Bowls</button
+                All items</button
+              ><button class="cat" data-category="Combo Meals" aria-pressed="false">
+                Combo Meals</button
+              ><button class="cat" data-category="Eats" aria-pressed="false">
+                Eats</button
               ><button class="cat" data-category="Pizza" aria-pressed="false">
                 Pizza</button
-              ><button class="cat" data-category="Wraps" aria-pressed="false">
-                Wraps</button
+              ><button class="cat" data-category="Sweets" aria-pressed="false">
+                Sweets</button
+              ><button class="cat" data-category="Snacks" aria-pressed="false">
+                Snacks</button
               ><button class="cat" data-category="Drinks" aria-pressed="false">
                 Drinks
               </button>
             </div>
-            <span class="sample-note">Illustrative menu · sample prices</span>
+            <span class="sample-note">Illustrative category photos · prices from supplied Phoenix Club menu</span>
           </div>
-          <div id="storeGrid" class="grid" aria-live="polite"></div>
-          <p id="emptyState" class="empty" hidden>
-            No bites found. Try another search or category.
-          </p>
+          <div class="menu-controls">
+            <button id="budgetFilter" class="filter-toggle" type="button" aria-pressed="false">$5 and under</button>
+            <label class="sort-control" for="menuSort">Sort by
+              <select id="menuSort">
+                <option value="menu">Menu order</option>
+                <option value="price-low">Price: low to high</option>
+                <option value="price-high">Price: high to low</option>
+                <option value="name">Name: A to Z</option>
+              </select>
+            </label>
+          </div>
+          <p id="menuResults" class="menu-results" role="status" aria-live="polite" aria-atomic="true"></p>
+          <div id="storeGrid" class="grid"></div>
+          <div id="emptyState" class="empty" hidden>
+            <p>No items match these filters. Try a different search or reset your filters.</p>
+            <button id="resetFilters" class="btn btn--secondary" type="button">Show all items</button>
+          </div>
         </section>
         <section class="connect-banner">
           <div class="connect-symbol">↗</div>
@@ -411,6 +374,10 @@
         <div id="dispatchList"></div>
       </section>
     </main>
+    <button id="cartDock" class="cart-dock" type="button" hidden>
+      <span><strong>View demo bag</strong><small id="dockCount"></small></span>
+      <strong id="dockTotal"></strong><span aria-hidden="true">↗</span>
+    </button>
     <footer class="footer">
       <div class="container footer__inner">
         <a class="brand" href="#home"
@@ -469,8 +436,8 @@
           ></textarea>
         </label>
         <p class="fine" id="checkoutNote">
-          Demo only. Sample prices are illustrative. No food will be ordered and
-          no payment will be charged.
+          Demo only. Prices are from the supplied Phoenix Club menu screenshots.
+          No food will be ordered and no payment will be charged.
         </p>
         <p id="formError" class="error" role="alert"></p>
         <button id="submitRequest" class="btn btn--primary wide" type="submit">
@@ -503,6 +470,7 @@
         for seven days. Do not include payment details, passwords, or sensitive
         personal information.
       </p>
+      <p>Your unfinished handoff form stays in this tab until you submit it or clear your PathGo data.</p>
       <p>
         Pilot tracking keys are stored on this device so you can reopen your
         requests. Use your own device. Clearing this browser removes your

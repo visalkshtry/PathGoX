@@ -5,7 +5,7 @@
   "type": "module",
   "description": "PathGo campus delivery pilot for UW–Green Bay",
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",

@@ -1,6 +1,9 @@
 import {
   MENU,
+  MENU_PHOTOS,
+  isPricedItem,
   LOCATIONS,
+  PICKUP_LOCATIONS,
   STAGES,
   LABELS,
   money,
@@ -10,11 +13,42 @@ import {
 } from "./domain.js";
 // Extended from Dhok-'s storefront: category filtering, escaped card rendering,
 // search, and scroll navigation now connect to a delivery workflow.
+
+// ── DOM cache ──────────────────────────────────────────────────────────────
 const $ = (s) => document.querySelector(s);
 const storeGrid = $("#storeGrid"),
   searchInput = $("#searchInput"),
-  emptyState = $("#emptyState");
+  emptyState = $("#emptyState"),
+  menuResults = $("#menuResults"),
+  bagCount = $("#bagCount"),
+  orderCount = $("#orderCount"),
+  bagTitle = $("#bagTitle"),
+  bagItems = $("#bagItems"),
+  referenceHint = $("#referenceHint"),
+  checkoutNote = $("#checkoutNote"),
+  submitRequest = $("#submitRequest"),
+  formError = $("#formError"),
+  bagDialog = $("#bagDialog"),
+  trackDialog = $("#trackDialog"),
+  trackTitle = $("#trackTitle"),
+  trackingContent = $("#trackingContent"),
+  dispatchAccess = $("#dispatchAccess"),
+  dispatchSummary = $("#dispatchSummary"),
+  dispatchList = $("#dispatchList"),
+  ordersList = $("#ordersList"),
+  locationGrid = $("#locationGrid"),
+  modeLabel = $("#modeLabel"),
+  modeDetail = $("#modeDetail"),
+  toastEl = $("#toast");
+
 const categoryButtons = [...document.querySelectorAll(".cat")];
+const menuById = new Map(MENU.map((item) => [item.id, item]));
+const searchableMenu = MENU.map((item) => ({
+  item,
+  text: `${item.name} ${item.category}`.toLowerCase(),
+}));
+
+// ── Utilities ──────────────────────────────────────────────────────────────
 const escapeHtml = (str) =>
   String(str ?? "").replace(
     /[&<>"']/g,
@@ -27,6 +61,7 @@ const escapeHtml = (str) =>
         "'": "&#039;",
       })[m],
   );
+
 const read = (key, fallback) => {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
@@ -34,13 +69,47 @@ const read = (key, fallback) => {
     return fallback;
   }
 };
+
+const readArray = (key) => {
+  const value = read(key, []);
+  return Array.isArray(value) ? value : [];
+};
+
+function readDemoOrders() {
+  return readArray("pathgo:demo-orders")
+    .filter((order) => order && /^[a-f0-9]{24}$/.test(order.id) &&
+      typeof order.name === "string" && Object.hasOwn(LABELS, order.status) &&
+      Number.isFinite(Date.parse(order.createdAt)) && Array.isArray(order.events))
+    .map((order) => ({
+      ...order,
+      events: order.events.filter((event) => event && Object.hasOwn(LABELS, event.status) && Number.isFinite(Date.parse(event.at))),
+    }));
+}
+
+const readPilotEntries = () => readArray("pathgo:pilot-entries").filter(
+  (entry) => entry && /^[a-f0-9]{24}$/.test(entry.id) && /^[a-f0-9]{64}$/.test(entry.key),
+);
+
+function readCart() {
+  const quantities = new Map();
+  for (const item of readArray("pathgo:cart")) {
+    if (
+      !isPricedItem(menuById.get(item?.id)) ||
+      !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 10
+    ) continue;
+    quantities.set(item.id, Math.min(10, (quantities.get(item.id) || 0) + item.qty));
+  }
+  return [...quantities].map(([id, qty]) => ({ id, qty }));
+}
+
 let toastTimer;
 function toast(message) {
-  $("#toast").textContent = message;
-  $("#toast").classList.add("visible");
+  toastEl.textContent = message;
+  toastEl.classList.add("visible");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $("#toast").classList.remove("visible"), 4000);
+  toastTimer = setTimeout(() => toastEl.classList.remove("visible"), 4000);
 }
+
 function save(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
@@ -52,28 +121,24 @@ function save(key, value) {
     return false;
   }
 }
+
+// ── State ──────────────────────────────────────────────────────────────────
 let activeCategory = "All",
   query = "",
+  budgetOnly = false,
+  sortOrder = "menu",
   mode = "loading",
   operatorKey = "",
   existingOrder = false,
   selectedOrderId = null,
   page = "home";
-let cart = read("pathgo:cart", []);
-if (!Array.isArray(cart)) cart = [];
-cart = cart.filter(
-  (i) =>
-    MENU.some((m) => m.id === i?.id) &&
-    Number.isInteger(i.qty) &&
-    i.qty > 0 &&
-    i.qty <= 10,
-);
-let demoOrders = read("pathgo:demo-orders", []);
-if (!Array.isArray(demoOrders)) demoOrders = [];
-let pilotEntries = read("pathgo:pilot-entries", []);
-if (!Array.isArray(pilotEntries)) pilotEntries = [];
+
+let cart = readCart();
+let demoOrders = readDemoOrders();
+let pilotEntries = readPilotEntries();
 let pilotOrders = [],
   dispatchOrders = [];
+
 const timestamp = (iso) =>
   new Date(iso).toLocaleString(undefined, {
     month: "short",
@@ -81,14 +146,53 @@ const timestamp = (iso) =>
     hour: "numeric",
     minute: "2-digit",
   });
+
 function persistDemo() {
   save("pathgo:demo-orders", demoOrders);
 }
+
 function counts() {
-  $("#bagCount").textContent = cart.reduce((n, i) => n + i.qty, 0);
+  const itemCount = mode === "pilot" ? 0 : cart.reduce((n, i) => n + i.qty, 0);
+  bagCount.textContent = itemCount;
+  $("#bagButton").setAttribute("aria-label", `Open delivery bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`);
   const n = (mode === "pilot" ? pilotEntries : demoOrders).length;
-  $("#orderCount").textContent = n ? `(${n})` : "";
+  orderCount.textContent = n ? `(${n})` : "";
+  syncMenuState();
+  syncCartDock();
 }
+
+function syncCartDock() {
+  const count = cart.reduce((n, item) => n + item.qty, 0);
+  const subtotal = cart.reduce((n, item) => n + menuById.get(item.id).price * item.qty, 0);
+  const show = mode === "demo" && page === "home" && count > 0 && !document.querySelector("dialog[open]");
+  const dock = $("#cartDock");
+  dock.hidden = !show;
+  document.body.classList.toggle("has-cart-dock", show);
+  $("#dockCount").textContent = `${count} ${count === 1 ? "item" : "items"} · Phoenix Club`;
+  $("#dockTotal").textContent = money(subtotal);
+  dock.setAttribute("aria-label", `View demo bag, ${count} ${count === 1 ? "item" : "items"}, subtotal ${money(subtotal)}`);
+}
+
+function syncMenuState() {
+  const quantities = new Map(cart.map((item) => [item.id, item.qty]));
+  storeGrid.querySelectorAll("[data-add]").forEach((button) => {
+    const item = menuById.get(button.dataset.add);
+    const qty = mode === "pilot" ? 0 : quantities.get(item.id) || 0;
+    button.disabled = mode !== "demo" || qty >= 10;
+    button.title = mode === "pilot" ? "Place food orders with UWGB Dining" : mode === "loading" ? "Checking service availability" : qty >= 10 ? "Maximum 10 of this item" : "Add to demo bag";
+    button.setAttribute("aria-label", `${button.title}: ${item.name}`);
+  });
+  storeGrid.querySelectorAll("[data-cart-qty]").forEach((badge) => {
+    const qty = mode === "pilot" ? 0 : quantities.get(badge.dataset.cartQty) || 0;
+    badge.hidden = qty === 0;
+    badge.textContent = `${qty} in bag`;
+  });
+  ["#bagButton", "#requestButton", "#connectRequest"].forEach((selector) => {
+    $(selector).disabled = mode === "loading";
+  });
+}
+
+// ── API ────────────────────────────────────────────────────────────────────
 async function api({
   method = "GET",
   id = "",
@@ -118,28 +222,41 @@ async function api({
   if (!res.ok) throw new Error(data.error || "Unable to update delivery.");
   return data;
 }
+
+// ── Store grid ─────────────────────────────────────────────────────────────
 function renderStores(list) {
   storeGrid.innerHTML = list
     .map(
-      (s) =>
-        `<article class="card"><div class="card__img"><img src="assets/${s.art}.svg" alt="Illustration of ${escapeHtml(s.name)}" loading="lazy"></div><div class="card__body"><span class="card__tag">${escapeHtml(s.tags)}</span><h3 class="card__title">${escapeHtml(s.name)}</h3><p class="card__sub">${escapeHtml(s.desc)}</p><div class="card__meta"><span>${money(s.price)}</span><button class="add-button" data-add="${s.id}" aria-label="Add ${escapeHtml(s.name)} to demo bag">+</button></div></div></article>`,
+      (s) => {
+        const photo = isPricedItem(s) ? MENU_PHOTOS[s.category] : null;
+        return `<article class="card${photo ? "" : " card--text"}">${photo ? `<div class="card__img"><img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" width="960" height="640" loading="lazy" decoding="async"></div><span class="card__quantity" data-cart-qty="${s.id}" hidden></span>` : ""}<div class="card__body"><span class="card__tag">Phoenix Club · ${escapeHtml(s.category)}</span><h3 class="card__title">${escapeHtml(s.name)}</h3><div class="card__meta"><span>${isPricedItem(s) ? money(s.price) : "Price not listed"}</span>${isPricedItem(s) ? `<button class="add-button" data-add="${s.id}" aria-label="Add ${escapeHtml(s.name)} to demo bag">+</button>` : ""}</div></div></article>`;
+      },
     )
     .join("");
   emptyState.hidden = list.length !== 0;
+  menuResults.textContent = `${list.length} ${list.length === 1 ? "item" : "items"}${activeCategory === "All" ? "" : ` in ${activeCategory}`}${query.trim() ? ` matching “${query.trim()}”` : ""}${budgetOnly ? " · $5 and under" : ""}`;
+  $("#clearSearch").hidden = !query;
+  syncMenuState();
 }
+
 function applyFilters() {
   const q = query.trim().toLowerCase();
-  renderStores(
-    MENU.filter(
-      (s) =>
-        (!q ||
-          `${s.name} ${s.desc} ${s.category} ${s.tags}`
-            .toLowerCase()
-            .includes(q)) &&
-        (q || activeCategory === "All" || s.category === activeCategory),
-    ),
-  );
+  const items = searchableMenu
+      .filter(({ item, text }) =>
+        (!q || text.includes(q)) &&
+        (activeCategory === "All" || item.category === activeCategory) &&
+        (!budgetOnly || (isPricedItem(item) && item.price <= 5)),
+      )
+      .map(({ item }) => item);
+  if (sortOrder === "name") items.sort((a, b) => a.name.localeCompare(b.name, "en"));
+  else if (sortOrder !== "menu") items.sort((a, b) => {
+    if (!isPricedItem(a)) return isPricedItem(b) ? 1 : 0;
+    if (!isPricedItem(b)) return -1;
+    return (a.price - b.price) * (sortOrder === "price-high" ? -1 : 1);
+  });
+  renderStores(items);
 }
+
 function setActiveCategory(category) {
   activeCategory = category;
   categoryButtons.forEach((btn) => {
@@ -149,13 +266,42 @@ function setActiveCategory(category) {
   });
   applyFilters();
 }
+
 categoryButtons.forEach((btn) =>
   btn.addEventListener("click", () => setActiveCategory(btn.dataset.category)),
 );
-searchInput.addEventListener("input", (e) => {
-  query = e.target.value;
+
+searchInput.addEventListener("input", () => {
+  query = searchInput.value;
   applyFilters();
 });
+
+$("#resetFilters").addEventListener("click", () => {
+  searchInput.value = "";
+  query = "";
+  budgetOnly = false;
+  sortOrder = "menu";
+  $("#budgetFilter").setAttribute("aria-pressed", "false");
+  $("#menuSort").value = "menu";
+  setActiveCategory("All");
+  searchInput.focus();
+});
+
+$("#clearSearch").addEventListener("click", () => {
+  searchInput.value = query = "";
+  applyFilters();
+  searchInput.focus();
+});
+$("#budgetFilter").addEventListener("click", (event) => {
+  budgetOnly = !budgetOnly;
+  event.currentTarget.setAttribute("aria-pressed", String(budgetOnly));
+  applyFilters();
+});
+$("#menuSort").addEventListener("change", (event) => {
+  sortOrder = event.target.value;
+  applyFilters();
+});
+
 document
   .querySelectorAll("[data-scroll]")
   .forEach((btn) =>
@@ -170,36 +316,47 @@ document
         }),
     ),
   );
+
+// ── Cart ───────────────────────────────────────────────────────────────────
 function updateCart() {
   save("pathgo:cart", cart);
   counts();
   renderBag();
 }
+
 function renderBag() {
   const items = existingOrder || mode === "pilot" ? [] : cart;
-  $("#bagTitle").textContent =
+  const pickup = $("#requestForm").elements.pickup;
+  pickup.disabled = items.length > 0;
+  if (items.length && pickup.value !== "phoenix-club") {
+    pickup.value = "phoenix-club";
+    saveRequestDraft();
+  }
+  bagTitle.textContent =
     existingOrder || mode === "pilot" ? "Connect your order." : "Your bag.";
-  $("#bagItems").innerHTML = items.length
+  bagItems.innerHTML = items.length
     ? items
         .map((i) => {
-          const m = MENU.find((m) => m.id === i.id);
-          return `<div class="bag-row"><img src="assets/${m.art}.svg" alt=""><div><h3>${escapeHtml(m.name)}</h3><p>${money(m.price * i.qty)}</p></div><div class="quantity"><button type="button" data-qty="${i.id}" data-delta="-1" aria-label="Remove one ${escapeHtml(m.name)}">−</button><span>${i.qty}</span><button type="button" data-qty="${i.id}" data-delta="1" aria-label="Add one ${escapeHtml(m.name)}">+</button></div></div>`;
+          const m = menuById.get(i.id);
+          const photo = MENU_PHOTOS[m.category];
+          return `<div class="bag-row">${photo ? `<img src="${escapeHtml(photo.src)}" alt="" width="50" height="50" loading="lazy" decoding="async">` : ""}<div><h3>${escapeHtml(m.name)}</h3><p>${money(m.price * i.qty)}</p></div><div class="quantity"><button type="button" data-qty="${i.id}" data-delta="-1" aria-label="Remove one ${escapeHtml(m.name)}">−</button><span>${i.qty}</span><button type="button" data-qty="${i.id}" data-delta="1" aria-label="Add one ${escapeHtml(m.name)}"${i.qty >= 10 ? " disabled" : ""}>+</button></div></div>`;
         })
         .join("") +
-      `<div class="bag-total"><span>Illustrative subtotal</span><strong>${money(items.reduce((n, i) => n + MENU.find((m) => m.id === i.id).price * i.qty, 0))}</strong></div>`
-    : `<div class="notice">${mode === "pilot" ? "Enter an existing dining order. Your team must confirm availability before pickup." : existingOrder ? "Try connecting an existing dining order using its reference. This is a demo." : "Your bag is empty. Add a sample bite, or try a delivery request without food."}</div>`;
-  $("#referenceHint").textContent =
+      `<div class="bag-total"><span>Demo subtotal</span><strong>${money(items.reduce((n, i) => n + menuById.get(i.id).price * i.qty, 0))}</strong></div>`
+    : `<div class="notice">${mode === "pilot" ? "Enter an existing dining order. Your team must confirm availability before pickup." : existingOrder ? "Try connecting an existing dining order using its reference. This is a demo." : "Your bag is empty. Add a menu item, or try a delivery request without food."}</div>`;
+  referenceHint.textContent =
     mode === "pilot" ? "(required)" : "(optional in demo)";
   $("#requestForm").elements.reference.required = mode === "pilot";
-  $("#checkoutNote").textContent =
+  checkoutNote.textContent =
     mode === "pilot"
       ? "This submits a supervised delivery request. It does not place or pay for a food order. Proposed locations and fulfillment must be confirmed by the team."
-      : "Demo only. Sample prices are illustrative. No food will be ordered and no payment will be charged.";
-  $("#submitRequest").textContent =
+      : "Demo only. Prices are from the supplied Phoenix Club menu screenshots. No food will be ordered and no payment will be charged.";
+  submitRequest.textContent =
     mode === "pilot"
       ? "Request a campus handoff ↗"
       : "Create demo delivery ↗";
 }
+
 function openBag(existing = false) {
   if (mode === "loading") {
     toast("Still checking service availability. Please try again.");
@@ -207,17 +364,22 @@ function openBag(existing = false) {
   }
   existingOrder = existing;
   renderBag();
-  $("#formError").textContent = "";
-  $("#bagDialog").showModal();
+  formError.textContent = "";
+  bagDialog.showModal();
+  syncDialogScroll();
 }
+
 $("#bagButton").addEventListener("click", () => openBag());
+$("#cartDock").addEventListener("click", () => openBag());
 $("#requestButton").addEventListener("click", () => openBag(true));
 $("#connectRequest").addEventListener("click", () => openBag(true));
+
 storeGrid.addEventListener("click", (e) => {
   const button = e.target.closest("[data-add]");
   if (!button) return;
+  if (!isPricedItem(menuById.get(button.dataset.add))) return;
   if (mode === "pilot") {
-    toast("Sample menu only. Use “I already ordered” for a pilot request.");
+    toast("Menu browsing only. Use \u201cI already ordered\u201d for a pilot request.");
     return;
   }
   if (mode === "loading") {
@@ -226,7 +388,7 @@ storeGrid.addEventListener("click", (e) => {
   }
   const item = cart.find((i) => i.id === button.dataset.add);
   if (item && item.qty >= 10) {
-    toast("Maximum 10 of each sample item.");
+    toast("Maximum 10 of each menu item.");
     return;
   }
   if (item) item.qty++;
@@ -234,7 +396,8 @@ storeGrid.addEventListener("click", (e) => {
   updateCart();
   toast("Added to your demo bag.");
 });
-$("#bagItems").addEventListener("click", (e) => {
+
+bagItems.addEventListener("click", (e) => {
   const b = e.target.closest("[data-qty]");
   if (!b) return;
   cart = cart
@@ -245,26 +408,86 @@ $("#bagItems").addEventListener("click", (e) => {
     )
     .filter((i) => i.qty > 0);
   updateCart();
+  const next = bagItems.querySelector(`[data-qty="${b.dataset.qty}"][data-delta="${b.dataset.delta}"]`);
+  (next && !next.disabled ? next : bagItems.querySelector(`[data-qty="${b.dataset.qty}"]`) || bagItems.querySelector("[data-qty]") || $("#requestForm").elements.name).focus();
 });
+
+function closeDialog(dialog) {
+  dialog.close();
+  syncDialogScroll();
+}
+
+function syncDialogScroll() {
+  document.body.style.overflow = document.querySelector("dialog[open]") ? "hidden" : "";
+  syncCartDock();
+}
+
 document
   .querySelectorAll("[data-close]")
   .forEach((b) =>
-    b.addEventListener("click", () => b.closest("dialog").close()),
+    b.addEventListener("click", () => closeDialog(b.closest("dialog"))),
   );
-for (const select of document.querySelectorAll("#requestForm select"))
-  select.innerHTML = LOCATIONS.map(
+
+// Close dialogs on backdrop click
+[bagDialog, trackDialog, $("#privacyDialog")].forEach((dlg) => {
+  dlg.addEventListener("close", syncDialogScroll);
+  dlg.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeDialog(dlg);
+  });
+  dlg.addEventListener("click", (e) => {
+    if (e.target !== dlg) return;
+    const box = dlg.getBoundingClientRect();
+    if (e.clientX < box.left || e.clientX > box.right ||
+        e.clientY < box.top || e.clientY > box.bottom) closeDialog(dlg);
+  });
+});
+
+for (const [field, locations] of [
+  ["pickup", PICKUP_LOCATIONS],
+  ["destination", LOCATIONS],
+])
+  $("#requestForm").elements[field].innerHTML = locations.map(
     (l) => `<option value="${l.id}">${escapeHtml(l.name)}</option>`,
   ).join("");
 $("#requestForm").elements.destination.value = "library";
+
+const draftFields = { pickup: 40, destination: 40, name: 60, reference: 80, notes: 300 };
+function saveRequestDraft() {
+  const form = $("#requestForm");
+  const draft = Object.fromEntries(Object.entries(draftFields).map(
+    ([field, max]) => [field, form.elements[field].value.slice(0, max)],
+  ));
+  try { sessionStorage.setItem("pathgo:request-draft", JSON.stringify(draft)); } catch {}
+}
+function clearRequestDraft() {
+  try { sessionStorage.removeItem("pathgo:request-draft"); } catch {}
+}
+try {
+  const draft = JSON.parse(sessionStorage.getItem("pathgo:request-draft"));
+  if (draft && typeof draft === "object") {
+    for (const [field, max] of Object.entries(draftFields)) {
+      if (typeof draft[field] !== "string") continue;
+      if (field === "pickup" && !PICKUP_LOCATIONS.some((location) => location.id === draft[field])) continue;
+      if (field === "destination" && !LOCATIONS.some((location) => location.id === draft[field])) continue;
+      $("#requestForm").elements[field].value = draft[field].slice(0, max);
+    }
+  }
+} catch {}
+$("#requestForm").addEventListener("input", saveRequestDraft);
+$("#requestForm").addEventListener("change", saveRequestDraft);
+
 $("#requestForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const b = $("#submitRequest");
+  const b = submitRequest;
+  if (b.disabled) return;
   b.disabled = true;
-  $("#formError").textContent = "";
+  formError.textContent = "";
   try {
     const input = validateRequest(
       {
         ...Object.fromEntries(new FormData(e.target)),
+        pickup: e.target.elements.pickup.value,
         items: existingOrder || mode === "pilot" ? [] : cart,
       },
       { live: mode === "pilot" },
@@ -295,7 +518,8 @@ $("#requestForm").addEventListener("submit", async (e) => {
     }
     e.target.reset();
     e.target.elements.destination.value = "library";
-    $("#bagDialog").close();
+    clearRequestDraft();
+    closeDialog(bagDialog);
     counts();
     location.hash = "orders";
     renderOrders();
@@ -306,27 +530,33 @@ $("#requestForm").addEventListener("submit", async (e) => {
         : "Demo request created.",
     );
   } catch (err) {
-    $("#formError").textContent = err.message;
+    formError.textContent = err.message;
   } finally {
     b.disabled = false;
   }
 });
+
+// ── Orders ─────────────────────────────────────────────────────────────────
 function emptyOrders() {
   return `<div class="empty-large"><span>↗</span><h2>Your next journey starts here.</h2><p>No deliveries yet. Create a request to see its progress here.</p><a class="btn btn--primary" href="#home">Explore campus delivery ↗</a></div>`;
 }
+
 const currentOrders = () => (mode === "pilot" ? pilotOrders : demoOrders);
+
 function orderCard(order, { dispatch = false } = {}) {
   const next = STAGES[STAGES.indexOf(order.status) + 1];
   const isFinal = ["delivered", "cancelled"].includes(order.status);
   return `<article class="order-card"><div><span class="order-id">${mode === "pilot" ? "PILOT" : "DEMO"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())} · ${escapeHtml(timestamp(order.createdAt))}</span><h3>${escapeHtml(locationName(order.pickup))} → ${escapeHtml(locationName(order.destination))}</h3><p>${escapeHtml(order.name)}${order.reference ? ` · Order ${escapeHtml(order.reference)}` : ""}</p><span class="tag">${escapeHtml(LABELS[order.status] || order.status)}</span>${dispatch && order.notes ? `<p>Note: ${escapeHtml(order.notes)}</p>` : ""}</div><div class="order-actions">${dispatch ? (!isFinal ? `<button class="btn btn--primary" data-status="${next}" data-id="${order.id}">Mark: ${escapeHtml(LABELS[next])}</button><button class="btn btn--secondary" data-status="cancelled" data-id="${order.id}">Cancel</button>` : "") : `<button class="btn btn--secondary" data-track="${order.id}">View delivery ↗</button>`}</div></article>`;
 }
+
 function renderOrders() {
   const orders = currentOrders();
-  $("#ordersList").innerHTML = orders.length
+  ordersList.innerHTML = orders.length
     ? orders.map((o) => orderCard(o)).join("")
     : emptyOrders();
   counts();
 }
+
 async function refreshOrders({ quiet = false } = {}) {
   if (mode !== "pilot") {
     renderOrders();
@@ -342,23 +572,27 @@ async function refreshOrders({ quiet = false } = {}) {
     .map((r) => r.value);
   renderOrders();
   if (results.some((r) => r.status === "rejected")) {
-    $("#ordersList").insertAdjacentHTML(
+    ordersList.insertAdjacentHTML(
       "afterbegin",
       '<div class="notice">Some requests could not be loaded. They may have expired after seven days, or the service may be unavailable. Your tracking keys are retained for retry.</div>',
     );
   } else if (!quiet) toast("Delivery statuses refreshed.");
 }
-$("#ordersList").addEventListener("click", (e) => {
+
+ordersList.addEventListener("click", (e) => {
   const b = e.target.closest("[data-track]");
   if (b) openTracking(b.dataset.track).catch((err) => toast(err.message));
 });
+
 $("#refreshOrders").addEventListener("click", () =>
   refreshOrders().catch((err) => toast(err.message)),
 );
+
+// ── Tracking ───────────────────────────────────────────────────────────────
 function renderTracking(order) {
   const at = STAGES.indexOf(order.status);
-  $("#trackTitle").textContent = LABELS[order.status];
-  $("#trackingContent").innerHTML =
+  trackTitle.textContent = LABELS[order.status];
+  trackingContent.innerHTML =
     `<p class="order-id">${mode === "pilot" ? "SUPERVISED PILOT" : "SIMULATED DELIVERY"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())}</p><div class="tracking-route"><div><small>PICKUP</small><strong>${escapeHtml(locationName(order.pickup))}</strong></div><span>→</span><div><small>HANDOFF</small><strong>${escapeHtml(locationName(order.destination))}</strong></div></div><p class="fine">${mode === "pilot" ? "Status is updated by the team. No live GPS or automatic robot control is connected." : "Advance this simulation manually to explore the full journey. No real robot is moving."}</p>${
       order.status === "cancelled"
         ? '<div class="notice">This delivery request was cancelled.</div>'
@@ -368,6 +602,7 @@ function renderTracking(order) {
           }).join("")}</ol>`
     }${order.notes ? `<p class="muted">Handoff note: ${escapeHtml(order.notes)}</p>` : ""}<div class="tracking-actions">${mode !== "pilot" && at >= 0 && at < STAGES.length - 1 ? `<button class="btn btn--primary" data-advance="${STAGES[at + 1]}">Advance demo →</button>` : ""}${["requested", "accepted"].includes(order.status) ? '<button class="btn btn--secondary" data-cancel>Cancel request</button>' : ""}<button class="btn btn--secondary" data-refresh-track>Refresh ↻</button></div>`;
 }
+
 async function openTracking(id) {
   selectedOrderId = id;
   let order = currentOrders().find((o) => o.id === id);
@@ -380,8 +615,12 @@ async function openTracking(id) {
   }
   if (!order) throw new Error("Delivery not found.");
   renderTracking(order);
-  if (!$("#trackDialog").open) $("#trackDialog").showModal();
+  if (!trackDialog.open) {
+    trackDialog.showModal();
+    syncDialogScroll();
+  }
 }
+
 async function changeStatus(id, status, { dispatch = false } = {}) {
   if (mode === "pilot") {
     const key = dispatch
@@ -401,7 +640,8 @@ async function changeStatus(id, status, { dispatch = false } = {}) {
   if (dispatch) await renderDispatch();
   else await openTracking(id);
 }
-$("#trackingContent").addEventListener("click", async (e) => {
+
+trackingContent.addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   b.disabled = true;
@@ -419,17 +659,19 @@ $("#trackingContent").addEventListener("click", async (e) => {
     b.disabled = false;
   }
 });
+
+// ── Dispatch ───────────────────────────────────────────────────────────────
 async function renderDispatch() {
   const live = mode === "pilot";
-  $("#dispatchAccess").innerHTML =
+  dispatchAccess.innerHTML =
     live && !operatorKey
       ? `<form id="dispatchLogin" class="login-form"><label>Dispatch access key<input type="password" name="key" required minlength="32" autocomplete="off" placeholder="Team access key"></label><button class="btn btn--primary" type="submit">Open dispatch</button></form><p class="fine">The access key stays in memory for this tab. Never enter your UWGB password here.</p>`
       : live
         ? '<p class="muted">Authenticated team session · <button class="text-btn" id="dispatchLogout">Sign out</button></p>'
         : '<div class="notice">Demo queue for this browser only. Status buttons simulate a supervised trip; they do not control a physical robot.</div>';
   if (live && !operatorKey) {
-    $("#dispatchList").innerHTML = "";
-    $("#dispatchSummary").innerHTML = "";
+    dispatchList.innerHTML = "";
+    dispatchSummary.innerHTML = "";
     return;
   }
   try {
@@ -439,21 +681,22 @@ async function renderDispatch() {
     const active = dispatchOrders.filter(
       (o) => !["delivered", "cancelled"].includes(o.status),
     ).length;
-    $("#dispatchSummary").innerHTML =
+    dispatchSummary.innerHTML =
       `<div class="stat"><b>${dispatchOrders.length}</b>Recent requests</div><div class="stat"><b>${active}</b>Active requests</div><div class="stat"><b>${dispatchOrders.filter((o) => o.status === "delivered").length}</b>Completed</div>`;
-    $("#dispatchList").innerHTML = dispatchOrders.length
+    dispatchList.innerHTML = dispatchOrders.length
       ? dispatchOrders.map((o) => orderCard(o, { dispatch: true })).join("")
       : emptyOrders();
   } catch (err) {
     operatorKey = "";
-    $("#dispatchList").innerHTML =
+    dispatchList.innerHTML =
       `<div class="notice">${escapeHtml(err.message)} Use Refresh queue to sign in again.</div>`;
-    $("#dispatchSummary").innerHTML = "";
-    $("#dispatchAccess").innerHTML = "";
+    dispatchSummary.innerHTML = "";
+    dispatchAccess.innerHTML = "";
     throw err;
   }
 }
-$("#dispatchAccess").addEventListener("submit", async (e) => {
+
+dispatchAccess.addEventListener("submit", async (e) => {
   e.preventDefault();
   const b = e.target.querySelector("button");
   b.disabled = true;
@@ -466,16 +709,19 @@ $("#dispatchAccess").addEventListener("submit", async (e) => {
     b.disabled = false;
   }
 });
-$("#dispatchAccess").addEventListener("click", (e) => {
+
+dispatchAccess.addEventListener("click", (e) => {
   if (e.target.id === "dispatchLogout") {
     operatorKey = "";
     renderDispatch();
   }
 });
+
 $("#dispatchRefresh").addEventListener("click", () =>
   renderDispatch().catch((err) => toast(err.message)),
 );
-$("#dispatchList").addEventListener("click", async (e) => {
+
+dispatchList.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-status]");
   if (!b) return;
   b.disabled = true;
@@ -488,6 +734,8 @@ $("#dispatchList").addEventListener("click", async (e) => {
     b.disabled = false;
   }
 });
+
+// ── Routing ────────────────────────────────────────────────────────────────
 function route() {
   const requested = location.hash.slice(1) || "home";
   if (!["home", "orders", "campus", "dispatch"].includes(requested)) return;
@@ -503,16 +751,25 @@ function route() {
   if (page === "orders")
     refreshOrders({ quiet: true }).catch((e) => toast(e.message));
   if (page === "dispatch") renderDispatch().catch((e) => toast(e.message));
+  syncCartDock();
   window.scrollTo({ top: 0, behavior: "instant" });
 }
+
 window.addEventListener("hashchange", route);
-$("#locationGrid").innerHTML = LOCATIONS.map(
+
+// ── Campus locations ────────────────────────────────────────────────────────
+locationGrid.innerHTML = LOCATIONS.map(
   (l) =>
     `<div class="location-card"><strong>↗ ${escapeHtml(l.name)}</strong><p>${escapeHtml(l.detail)}</p></div>`,
 ).join("");
-$("#privacyButton").addEventListener("click", () =>
-  $("#privacyDialog").showModal(),
-);
+
+// ── Privacy dialog ──────────────────────────────────────────────────────────
+const privacyDialog = $("#privacyDialog");
+$("#privacyButton").addEventListener("click", () => {
+  privacyDialog.showModal();
+  syncDialogScroll();
+});
+
 $("#clearData").addEventListener("click", () => {
   if (
     !confirm(
@@ -530,42 +787,68 @@ $("#clearData").addEventListener("click", () => {
   pilotEntries = [];
   pilotOrders = [];
   operatorKey = "";
+  clearRequestDraft();
+  $("#requestForm").reset();
+  $("#requestForm").elements.destination.value = "library";
+  renderBag();
   counts();
   renderOrders();
   if (page === "dispatch") renderDispatch();
-  $("#privacyDialog").close();
+  closeDialog(privacyDialog);
   toast("PathGo data cleared from this device.");
 });
-window.addEventListener("storage", () => {
-  demoOrders = read("pathgo:demo-orders", []);
-  cart = read("pathgo:cart", []);
-  pilotEntries = read("pathgo:pilot-entries", []);
+
+window.addEventListener("storage", (event) => {
+  if (event.key && !["pathgo:cart", "pathgo:demo-orders", "pathgo:pilot-entries"].includes(event.key)) return;
+  demoOrders = readDemoOrders();
+  cart = readCart();
+  pilotEntries = readPilotEntries();
   counts();
-  if (page === "orders") refreshOrders({ quiet: true });
+  if (bagDialog.open) renderBag();
+  if (page === "orders") refreshOrders({ quiet: true }).catch((e) => toast(e.message));
   if (page === "dispatch") renderDispatch().catch((e) => toast(e.message));
 });
-async function init() {
-  setActiveCategory("All");
+
+// ── Init ────────────────────────────────────────────────────────────────────
+let checkingService = false;
+async function loadService() {
+  if (checkingService) return;
+  checkingService = true;
+  mode = "loading";
+  modeLabel.textContent = "Checking delivery service…";
+  modeDetail.textContent = "You can browse the menu while we connect";
+  $("#retryService").hidden = true;
   counts();
   try {
     const config = await api({ action: "config" });
     mode = config.mode === "pilot" ? "pilot" : "demo";
-    $("#modeLabel").textContent =
+    modeLabel.textContent =
       mode === "pilot" ? "Supervised pilot" : "Demo experience";
-    $("#modeDetail").textContent =
+    modeDetail.textContent =
       mode === "pilot"
         ? "Requests need team confirmation · no live robot connection"
         : "Explore a delivery · no real orders or charges";
   } catch {
     mode = "demo";
-    $("#modeLabel").textContent = "Offline demo";
-    $("#modeDetail").textContent = "Requests stay in this browser";
+    modeLabel.textContent = "Offline demo";
+    modeDetail.textContent = "Requests stay in this browser";
+    $("#retryService").hidden = false;
+  } finally {
+    checkingService = false;
   }
+  counts();
   renderBag();
   route();
+}
+$("#retryService").addEventListener("click", loadService);
+
+async function init() {
+  setActiveCategory("All");
+  await loadService();
+  // Refresh pilot data while the tab is visible
   setInterval(() => {
     if (document.hidden || mode !== "pilot") return;
-    if ($("#trackDialog").open) openTracking(selectedOrderId).catch(() => {});
+    if (trackDialog.open) openTracking(selectedOrderId).catch(() => {});
     if (page === "orders") refreshOrders({ quiet: true });
   }, 15000);
 }

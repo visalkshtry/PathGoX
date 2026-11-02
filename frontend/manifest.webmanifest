@@ -6,12 +6,15 @@
   "display": "standalone",
   "background_color": "#fcfbf7",
   "theme_color": "#164c3b",
+  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "assets/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
-  ]
+  ],
+  "categories": ["education", "utilities"],
+  "lang": "en-US"
 }
