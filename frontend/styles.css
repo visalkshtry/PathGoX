@@ -75,6 +75,7 @@ a {
   --shadow: none;
   --radius: 20px;
   --gap: 22px;
+  --page-gutter: max(5vw, env(safe-area-inset-left), env(safe-area-inset-right));
 }
 body {
   background: var(--bg);
@@ -91,7 +92,7 @@ body {
     sans-serif;
 }
 body.has-cart-dock {
-  padding-bottom: 110px;
+  padding-bottom: calc(110px + env(safe-area-inset-bottom));
 }
 button,
 input,
@@ -128,7 +129,7 @@ select:focus-visible {
   display: none !important;
 }
 .container {
-  width: min(1240px, 90%);
+  width: min(1240px, calc(100% - 2 * var(--page-gutter)));
   margin-inline: auto;
 }
 .topbar {
@@ -738,6 +739,7 @@ select:focus-visible {
 }
 .footer {
   padding: 25px 0;
+  padding-bottom: max(25px, env(safe-area-inset-bottom));
   background: #f1f3e9;
 }
 .footer__inner {
@@ -765,6 +767,12 @@ select:focus-visible {
   font-size: 13px;
   gap: 20px;
   align-items: center;
+}
+.footer__links a,
+.footer__links button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .text-btn {
   border: 0;
@@ -845,6 +853,7 @@ dialog h2 span {
 .connection-list dd {
   margin: 0;
   color: #62754f;
+  text-align: right;
 }
 .fine,
 .info-card p.fine {
@@ -976,6 +985,8 @@ dialog {
   color: var(--text);
   background: var(--bg);
   max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   box-shadow: 0 30px 100px #12302633;
 }
 dialog::backdrop {
@@ -1037,6 +1048,16 @@ form textarea:focus {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+.form-pair > label,
+.login-form label,
+.order-card > div,
+.tracking-route > div {
+  min-width: 0;
+}
+.order-card,
+#trackingContent {
+  overflow-wrap: anywhere;
 }
 .wide {
   width: 100%;
@@ -1123,7 +1144,7 @@ form textarea:focus {
   font-size: 12px;
 }
 .has-cart-dock #toast {
-  bottom: 104px;
+  bottom: calc(104px + env(safe-area-inset-bottom));
 }
 .tracking-route {
   padding: 20px;
@@ -1197,7 +1218,7 @@ form textarea:focus {
 }
 #toast {
   position: fixed;
-  bottom: 25px;
+  bottom: max(25px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100% - 30px);
@@ -1292,9 +1313,12 @@ form textarea:focus {
     text-align: right;
   }
 }
-@media (max-width: 650px) {
-  .container {
-    width: 90%;
+@media (max-width: 760px) {
+  :root {
+    --page-gutter: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  html {
+    scroll-padding-top: calc(124px + env(safe-area-inset-top));
   }
   .topbar__inner {
     height: auto;
@@ -1303,7 +1327,7 @@ form textarea:focus {
     gap: 0;
     position: relative;
     margin-bottom: 0;
-    padding-top: 12px;
+    padding-top: max(10px, env(safe-area-inset-top));
   }
   .topbar__actions {
     margin-left: auto;
@@ -1317,34 +1341,48 @@ form textarea:focus {
     font-size: 28px;
   }
   .nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
     position: static;
     order: 3;
     width: 100%;
-    margin-top: 12px;
+    margin-top: 8px;
     justify-content: space-between;
     gap: 0;
     border-top: 1px solid var(--stroke);
   }
   .nav__link {
+    justify-content: center;
+    text-align: center;
+    min-width: 0;
     font-size: 12px;
-    padding: 12px 2px;
+    padding: 10px 2px;
   }
   .mode-banner {
-    font-size: 11px;
+    font-size: 12px;
+    padding: 0;
   }
   .mode-banner .container {
     flex-wrap: wrap;
     gap: 6px;
+    min-height: 44px;
+  }
+  .mode-banner .text-btn,
+  .mode-banner a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
   #modeDetail {
     display: none;
   }
   .mode-banner a {
-    font-size: 11px;
+    font-size: 12px;
   }
   .hero {
-    margin-top: 20px;
-    padding: 24px;
+    margin-top: 16px;
+    padding: 22px;
+    min-height: 0;
     grid-template-columns: 1fr;
     gap: 25px;
     border-radius: 17px;
@@ -1365,12 +1403,13 @@ form textarea:focus {
     margin-top: 21px;
   }
   .hero__cta .btn {
+    width: 100%;
     padding: 13px 12px;
-    font-size: 13px;
+    font-size: 14px;
   }
   .hero-foot {
     margin-top: 20px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .hero-art {
     height: 280px;
@@ -1404,9 +1443,11 @@ form textarea:focus {
     font-size: 7px;
   }
   .benefits {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     padding: 19px 0;
     gap: 13px;
-    font-size: 11px;
+    font-size: 12px;
     align-items: start;
   }
   .benefits span {
@@ -1441,7 +1482,10 @@ form textarea:focus {
     flex-wrap: nowrap;
     gap: 6px;
     overflow-x: auto;
-    padding-bottom: 5px;
+    padding: 4px 4px 8px;
+    scroll-padding-inline: 4px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
   }
   .cat {
     white-space: nowrap;
@@ -1461,7 +1505,7 @@ form textarea:focus {
   }
   .card {
     display: grid;
-    grid-template-columns: 100px minmax(0, 1fr);
+    grid-template-columns: clamp(88px, 25vw, 140px) minmax(0, 1fr);
     border-radius: 11px;
   }
   .card--text {
@@ -1469,7 +1513,7 @@ form textarea:focus {
   }
   .card__img {
     height: 100%;
-    min-height: 160px;
+    min-height: 140px;
   }
   .card__body {
     padding: 14px;
@@ -1492,7 +1536,7 @@ form textarea:focus {
     min-height: 44px;
   }
   .card__tag {
-    font-size: 10px;
+    font-size: 11px;
   }
   .card__meta {
     font-size: 16px;
@@ -1512,6 +1556,7 @@ form textarea:focus {
   }
   .connect-banner .btn {
     margin-top: 20px;
+    width: 100%;
   }
   .how-section {
     grid-template-columns: 1fr;
@@ -1528,7 +1573,7 @@ form textarea:focus {
     margin-top: 14px;
   }
   .how-section p {
-    font-size: 12px;
+    font-size: 14px;
   }
   .footer__inner {
     align-items: start;
@@ -1537,6 +1582,9 @@ form textarea:focus {
   .footer p {
     flex: 1;
     margin: 0;
+    font-size: 12px;
+  }
+  .footer small {
     font-size: 11px;
   }
   .footer__links {
@@ -1550,7 +1598,8 @@ form textarea:focus {
     display: block;
   }
   .page-heading h1 {
-    font-size: 34px;
+    font-size: clamp(28px, 8vw, 34px);
+    overflow-wrap: anywhere;
   }
   .page-heading > .btn {
     margin-top: 10px;
@@ -1559,7 +1608,23 @@ form textarea:focus {
     grid-template-columns: 1fr;
   }
   .info-card {
-    padding: 25px;
+    padding: 22px;
+    min-width: 0;
+  }
+  .info-card p,
+  .page-heading p {
+    font-size: 14px;
+  }
+  .connection-list {
+    font-size: 12px;
+  }
+  .connection-list > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(80px, 0.8fr);
+  }
+  .connection-list dt,
+  .connection-list dd {
+    overflow-wrap: anywhere;
   }
   .location-grid {
     grid-template-columns: 1fr;
@@ -1573,11 +1638,14 @@ form textarea:focus {
     margin-top: 17px;
   }
   .dispatch-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
   .stat {
-    padding: 14px;
-    font-size: 9px;
+    padding: 12px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
   }
   .stat b {
     font-size: 25px;
@@ -1588,6 +1656,7 @@ form textarea:focus {
   }
   .login-form .btn {
     margin-top: 12px;
+    width: 100%;
   }
   .form-pair {
     grid-template-columns: 1fr;
@@ -1610,14 +1679,51 @@ form textarea:focus {
     justify-self: start;
   }
   dialog {
-    padding: 22px;
+    --dialog-padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+    inset: 0;
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+    padding: 20px var(--dialog-padding-inline) max(24px, env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+  }
+  .dialog-header {
+    position: sticky;
+    top: -20px;
+    z-index: 3;
+    margin: -20px calc(-1 * var(--dialog-padding-inline)) 18px;
+    padding: 16px var(--dialog-padding-inline);
+    background: var(--bg);
+    border-bottom: 1px solid var(--stroke);
+  }
+  .dialog-header h2 {
+    font-size: 26px;
+    line-height: 1.2;
   }
   .tracking-route {
     padding: 15px;
     gap: 10px;
   }
   .tracking-route strong {
+    font-size: 13px;
+  }
+  .tracking-route small,
+  .timeline small {
     font-size: 11px;
+  }
+  .timeline li {
+    font-size: 14px;
+  }
+  .tracking-actions > .btn {
+    flex: 1 1 100%;
+  }
+  .fine,
+  .info-card p.fine,
+  .location-card p,
+  .order-card p,
+  .bag-row p {
+    font-size: 12px;
   }
   .order-card h3 {
     font-size: 14px;
@@ -1626,7 +1732,51 @@ form textarea:focus {
     padding: 45px 18px;
   }
   .eyebrow {
-    font-size: 9px;
+    font-size: 10px;
+    letter-spacing: 1.2px;
+  }
+  .cart-dock {
+    width: calc(100% - 2 * var(--page-gutter));
+    gap: 12px;
+    padding: 12px 16px;
+  }
+  .cart-dock > strong {
+    white-space: nowrap;
+  }
+  .cart-dock small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 420px) {
+  .menu-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .filter-toggle {
+    justify-self: start;
+  }
+  .sort-control {
+    justify-content: space-between;
+  }
+  .sort-control select {
+    flex: 1;
+    min-width: 0;
+    max-width: 220px;
+  }
+  .footer__links {
+    gap: 4px 12px;
+  }
+}
+@media (max-width: 1000px) and (max-height: 500px) {
+  html {
+    scroll-padding-top: 16px;
+  }
+  .topbar {
+    position: relative;
+  }
+  dialog {
+    max-height: calc(100dvh - 16px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
