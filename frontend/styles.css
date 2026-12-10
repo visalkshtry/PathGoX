@@ -1035,6 +1035,8 @@ form textarea {
   border-radius: 8px;
   color: var(--text);
   font-size: 16px;
+  font-weight: 500;
+  text-overflow: ellipsis;
   margin-top: 7px;
 }
 textarea {
@@ -2014,7 +2016,41 @@ p.sample-note {
     margin: 0 calc(-1 * var(--dialog-padding-inline));
     border-radius: 0;
   }
-  #trackDialog .trip__card { margin: -72px 0 0; padding: 20px 18px 16px; }
+  #trackDialog .trip__card { margin: -52px 0 0; padding: 20px 18px 16px; }
   .trip__eta strong { font-size: 46px; }
   .trip__row, .trip__stops li { font-size: 16px; }
+}
+
+/* Phones: everything fits the screen width and no text is smaller than 12px. */
+@media (max-width: 760px) {
+  .nav {
+    display: flex;
+  }
+  .nav__link {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    padding: 10px 4px;
+  }
+  #orderCount,
+  .eyebrow,
+  .order-id,
+  .benefits b,
+  .how-card > span,
+  .timeline small,
+  .footer small,
+  .tag {
+    font-size: 12px;
+  }
+  .eyebrow,
+  .order-id {
+    letter-spacing: 0.8px;
+  }
+  .order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .order-actions > .btn {
+    flex: 1 1 auto;
+  }
 }
