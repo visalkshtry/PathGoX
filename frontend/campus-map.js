@@ -55,8 +55,8 @@ export function pointAlongRoute(progress) {
 
 // SVG markup for the route map. `robot` is the order's last reported location ({lat, lon}),
 // an estimated position ({progress: 0..1} along the route), or null for the route only.
-// `fill` crops the map to fill its frame, keeping the bottom (Phoenix Club) and trimming the empty
-// top; a frame of about 114:136 keeps both stops and the robot in view.
+// `fill` frames the route (both stops, their labels and the robot) centred in a frame of any shape;
+// the rest of the campus map shows around it where the frame is wider or taller.
 // `robotIcon` is the URL of the PathGo robot picture, drawn upright with its wheels on the spot.
 export function campusMapSvg(robot, { fill = false, robotIcon = "" } = {}) {
   const m = CAMPUS_MAP;
@@ -70,8 +70,11 @@ export function campusMapSvg(robot, { fill = false, robotIcon = "" } = {}) {
         `<path class="map-route" d="${pathD([[snap.x, snap.y], ...m.routePoints.slice(snap.i + 1)])}"/>`,
       ]
     : [`<path class="map-route" d="${m.route}"/>`];
+  const xs = m.routePoints.map((p) => p[0]), ys = m.routePoints.map((p) => p[1]);
+  const fx = Math.min(...xs) - 27, fy = Math.min(...ys) - 14;
+  const box = fill ? [fx, fy, Math.max(...xs) + 29 - fx, Math.max(...ys) + 34 - fy].map(n).join(" ") : `${vx} ${vy} ${vw} ${vh}`;
   const parts = [
-    `<svg class="tracking-map" viewBox="${vx} ${vy} ${vw} ${vh}"${fill ? ' preserveAspectRatio="xMidYMax slice"' : ""} role="img" aria-label="Campus map with the robot's route${live ? " and live position" : estimated ? " and estimated position" : ""}">`,
+    `<svg class="tracking-map${fill ? " tracking-map--fill" : ""}" viewBox="${box}" role="img" aria-label="Campus map with the robot's route${live ? " and live position" : estimated ? " and estimated position" : ""}">`,
     `<rect class="map-ground" x="${vx}" y="${vy}" width="${vw}" height="${vh}"/>`,
     ...m.roads.map((r) => `<path class="map-road" d="${r.d}" stroke-width="${r.width}"/>`),
     ...m.walks.map((w) => `<path class="map-walk" d="${w.d}" stroke-width="${w.width}"/>`),
