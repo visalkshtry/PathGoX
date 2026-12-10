@@ -12,7 +12,7 @@ import {
   canTransition,
   LIVE_STATUSES,
 } from "./domain.js";
-import { campusMapSvg } from "./campus-map.js";
+import { campusMapSvg, ROUTE_METERS } from "./campus-map.js";
 // Extended from Dhok-'s storefront: category filtering, escaped card rendering,
 // search, and scroll navigation now connect to a delivery workflow.
 
@@ -154,7 +154,7 @@ function persistDemo() {
 }
 
 function counts() {
-  const itemCount = mode === "pilot" ? 0 : cart.reduce((n, i) => n + i.qty, 0);
+  const itemCount = cart.reduce((n, i) => n + i.qty, 0);
   bagCount.textContent = itemCount;
   $("#bagButton").setAttribute("aria-label", `Open delivery bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`);
   const n = (mode === "pilot" ? pilotEntries : demoOrders).length;
@@ -166,26 +166,27 @@ function counts() {
 function syncCartDock() {
   const count = cart.reduce((n, item) => n + item.qty, 0);
   const subtotal = cart.reduce((n, item) => n + menuById.get(item.id).price * item.qty, 0);
-  const show = mode === "demo" && page === "home" && count > 0 && !document.querySelector("dialog[open]");
+  const show = mode !== "loading" && page === "home" && count > 0 && !document.querySelector("dialog[open]");
   const dock = $("#cartDock");
   dock.hidden = !show;
   document.body.classList.toggle("has-cart-dock", show);
   $("#dockCount").textContent = `${count} ${count === 1 ? "item" : "items"} · Phoenix Club`;
   $("#dockTotal").textContent = money(subtotal);
-  dock.setAttribute("aria-label", `View demo bag, ${count} ${count === 1 ? "item" : "items"}, subtotal ${money(subtotal)}`);
+  $("#dockLabel").textContent = mode === "pilot" ? "View bag" : "View demo bag";
+  dock.setAttribute("aria-label", `${mode === "pilot" ? "View bag" : "View demo bag"}, ${count} ${count === 1 ? "item" : "items"}, subtotal ${money(subtotal)}`);
 }
 
 function syncMenuState() {
   const quantities = new Map(cart.map((item) => [item.id, item.qty]));
   storeGrid.querySelectorAll("[data-add]").forEach((button) => {
     const item = menuById.get(button.dataset.add);
-    const qty = mode === "pilot" ? 0 : quantities.get(item.id) || 0;
-    button.disabled = mode !== "demo" || qty >= 10;
-    button.title = mode === "pilot" ? "Place food orders with UWGB Dining" : mode === "loading" ? "Checking service availability" : qty >= 10 ? "Maximum 10 of this item" : "Add to demo bag";
+    const qty = quantities.get(item.id) || 0;
+    button.disabled = mode === "loading" || qty >= 10;
+    button.title = mode === "loading" ? "Checking service availability" : qty >= 10 ? "Maximum 10 of this item" : mode === "pilot" ? "Add to bag" : "Add to demo bag";
     button.setAttribute("aria-label", `${button.title}: ${item.name}`);
   });
   storeGrid.querySelectorAll("[data-cart-qty]").forEach((badge) => {
-    const qty = mode === "pilot" ? 0 : quantities.get(badge.dataset.cartQty) || 0;
+    const qty = quantities.get(badge.dataset.cartQty) || 0;
     badge.hidden = qty === 0;
     badge.textContent = `${qty} in bag`;
   });
@@ -350,15 +351,14 @@ function updateCart() {
 }
 
 function renderBag() {
-  const items = existingOrder || mode === "pilot" ? [] : cart;
+  const items = existingOrder ? [] : cart;
   const pickup = $("#requestForm").elements.pickup;
   pickup.disabled = items.length > 0;
   if (items.length && pickup.value !== "phoenix-club") {
     pickup.value = "phoenix-club";
     saveRequestDraft();
   }
-  bagTitle.textContent =
-    existingOrder || mode === "pilot" ? "Connect your order." : "Your bag.";
+  bagTitle.textContent = existingOrder ? "Connect your order." : "Your bag.";
   bagItems.innerHTML = items.length
     ? items
         .map((i) => {
@@ -367,14 +367,18 @@ function renderBag() {
           return `<div class="bag-row">${photo ? `<img src="${escapeHtml(photo.thumb)}" alt="" width="50" height="50" loading="lazy" decoding="async">` : ""}<div><h3>${escapeHtml(m.name)}</h3><p>${money(m.price * i.qty)}</p></div><div class="quantity"><button type="button" data-qty="${i.id}" data-delta="-1" aria-label="Remove one ${escapeHtml(m.name)}">−</button><span>${i.qty}</span><button type="button" data-qty="${i.id}" data-delta="1" aria-label="Add one ${escapeHtml(m.name)}"${i.qty >= 10 ? " disabled" : ""}>+</button></div></div>`;
         })
         .join("") +
-      `<div class="bag-total"><span>Demo subtotal</span><strong>${money(items.reduce((n, i) => n + menuById.get(i.id).price * i.qty, 0))}</strong></div>`
-    : `<div class="notice">${mode === "pilot" ? "Enter an existing dining order. Your team must confirm availability before pickup." : existingOrder ? "Try connecting an existing dining order using its reference. This is a demo." : "Your bag is empty. Add a menu item, or try a delivery request without food."}</div>`;
+      `<div class="bag-total"><span>${mode === "pilot" ? "Subtotal · pay in UWGB Dining" : "Demo subtotal"}</span><strong>${money(items.reduce((n, i) => n + menuById.get(i.id).price * i.qty, 0))}</strong></div>`
+    : `<div class="notice">${mode === "pilot" ? (existingOrder ? "Enter the order number from the UWGB Dining app. The team confirms each request before pickup." : "Your bag is empty. Add items from the Phoenix Club menu, or connect an order you already placed in the UWGB Dining app.") : existingOrder ? "Try connecting an existing dining order using its reference. This is a demo." : "Your bag is empty. Add a menu item, or try a delivery request without food."}</div>`;
+  bagItems.insertAdjacentHTML(
+    "beforeend",
+    `<p class="bag-eta">Robot delivery to Keith A. Pamperin Hall: about ${tripMinutes()} min after pickup.</p>`,
+  );
   referenceHint.textContent =
-    mode === "pilot" ? "(required)" : "(optional in demo)";
+    mode === "pilot" ? "(required · from the UWGB Dining app)" : "(optional in demo)";
   $("#requestForm").elements.reference.required = mode === "pilot";
   checkoutNote.textContent =
     mode === "pilot"
-      ? "This submits a supervised delivery request. It does not place or pay for a food order. Proposed locations and fulfillment must be confirmed by the team."
+      ? "First place and pay for these items in the UWGB Dining app, then enter that order number above. PathGo does not take payment. The team confirms every request before the robot picks it up."
       : "Demo only. Prices are from the supplied Phoenix Club menu screenshots. No food will be ordered and no payment will be charged.";
   submitRequest.textContent =
     mode === "pilot"
@@ -403,10 +407,6 @@ storeGrid.addEventListener("click", (e) => {
   const button = e.target.closest("[data-add]");
   if (!button) return;
   if (!isPricedItem(menuById.get(button.dataset.add))) return;
-  if (mode === "pilot") {
-    toast("Menu browsing only. Use \u201cI already ordered\u201d for a pilot request.");
-    return;
-  }
   if (mode === "loading") {
     toast("Checking service availability…");
     return;
@@ -513,7 +513,7 @@ $("#requestForm").addEventListener("submit", async (e) => {
       {
         ...Object.fromEntries(new FormData(e.target)),
         pickup: e.target.elements.pickup.value,
-        items: existingOrder || mode === "pilot" ? [] : cart,
+        items: existingOrder ? [] : cart,
       },
       { live: mode === "pilot" },
     );
@@ -537,12 +537,12 @@ $("#requestForm").addEventListener("submit", async (e) => {
       demoOrders.unshift(order);
       persistDemo();
     }
-    if (!existingOrder && mode !== "pilot") {
+    if (!existingOrder) {
       cart = [];
       updateCart();
     }
     e.target.reset();
-    e.target.elements.destination.value = "library";
+    e.target.elements.destination.value = "pamperin";
     clearRequestDraft();
     closeDialog(bagDialog);
     counts();
@@ -583,6 +583,50 @@ function robotSummary(order) {
   return parts.join(" · ");
 }
 
+// Without live GPS the robot's position and arrival time are estimated from the order's status
+// and when it left Phoenix Club, at the robot's usual walking pace on the sidewalks.
+const ROBOT_SPEED = 0.32; // m/s, as the PathGoX robot drives the campus route
+const TRIP_SECONDS = ROUTE_METERS / ROBOT_SPEED;
+const tripMinutes = () => Math.max(1, Math.round(TRIP_SECONDS / 60));
+
+function journey(order) {
+  const live = liveRobot(order);
+  if (live) return { robot: live, summary: robotSummary(order), age: robotAge(live), live: true };
+  const leftAt = Date.parse(order.events?.find((e) => e.status === "en_route")?.at || "");
+  switch (order.status) {
+    case "requested":
+      return { robot: null, summary: `Waiting for the team to confirm · about ${tripMinutes()} min trip once the robot leaves Phoenix Club`, age: "Estimate" };
+    case "accepted":
+      return { robot: { progress: 0 }, summary: `Confirmed · the robot collects your order at Phoenix Club, then about ${tripMinutes()} min to you`, age: "Estimate" };
+    case "picked_up":
+      return { robot: { progress: 0 }, summary: `Picked up · leaving Phoenix Club · about ${tripMinutes()} min to go`, age: "Estimate" };
+    case "en_route": {
+      const elapsed = Number.isFinite(leftAt) ? Math.max(0, (Date.now() - leftAt) / 1000) : 0;
+      const progress = Math.min(0.95, elapsed / TRIP_SECONDS);
+      const left = Math.max(0, TRIP_SECONDS - elapsed);
+      const meters = Math.round(ROUTE_METERS * (1 - progress));
+      return {
+        robot: { progress },
+        summary: left < 60 ? `Almost there · ${meters} m to go` : `About ${Math.round(left / 60)} min away · ${meters} m to go`,
+        age: "Estimated from departure time",
+      };
+    }
+    case "arrived":
+      return { robot: { progress: 1 }, summary: "The robot is at Keith A. Pamperin Hall.", age: "" };
+    case "delivered":
+      return { robot: { progress: 1 }, summary: "Delivered. Enjoy!", age: "" };
+    default:
+      return { robot: null, summary: "", age: "" };
+  }
+}
+
+// Homepage route card: the campus map with the robot's route and typical trip time.
+const routeMap = $("#routeMap");
+if (routeMap) {
+  routeMap.innerHTML = campusMapSvg(null);
+  $("#routeFacts").textContent = `${Math.round(ROUTE_METERS)} m on paved sidewalks · about ${tripMinutes()} min by robot`;
+}
+
 function robotAge(robot) {
   const seconds = Math.max(0, Math.round((Date.now() - Date.parse(robot.at)) / 1000));
   if (!Number.isFinite(seconds)) return "";
@@ -592,7 +636,7 @@ function robotAge(robot) {
 function orderCard(order, { dispatch = false } = {}) {
   const next = STAGES[STAGES.indexOf(order.status) + 1];
   const isFinal = ["delivered", "cancelled"].includes(order.status);
-  return `<article class="order-card"><div><span class="order-id">${mode === "pilot" ? "PILOT" : "DEMO"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())} · ${escapeHtml(timestamp(order.createdAt))}</span><h3>${escapeHtml(locationName(order.pickup))} → ${escapeHtml(locationName(order.destination))}</h3><p>${escapeHtml(order.name)}${order.reference ? ` · Order ${escapeHtml(order.reference)}` : ""}</p><span class="tag">${escapeHtml(LABELS[order.status] || order.status)}</span>${liveRobot(order) ? `<p class="robot-summary">${escapeHtml(robotSummary(order))}</p>` : ""}${dispatch && order.notes ? `<p>Note: ${escapeHtml(order.notes)}</p>` : ""}</div><div class="order-actions">${dispatch ? (!isFinal ? `<button class="btn btn--primary" data-status="${next}" data-id="${order.id}">Mark: ${escapeHtml(LABELS[next])}</button><button class="btn btn--secondary" data-status="cancelled" data-id="${order.id}">Cancel</button>` : "") : `<button class="btn btn--secondary" data-track="${order.id}">View delivery ↗</button>`}</div></article>`;
+  return `<article class="order-card"><div><span class="order-id">${mode === "pilot" ? "PILOT" : "DEMO"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())} · ${escapeHtml(timestamp(order.createdAt))}</span><h3>${escapeHtml(locationName(order.pickup))} → ${escapeHtml(locationName(order.destination))}</h3><p>${escapeHtml(order.name)}${order.reference ? ` · Order ${escapeHtml(order.reference)}` : ""}</p><span class="tag">${escapeHtml(LABELS[order.status] || order.status)}</span>${order.items?.length ? `<p class="order-items">${escapeHtml(order.items.map((i) => `${i.qty}× ${menuById.get(i.id)?.name || i.id}`).join(", "))}</p>` : ""}${!["delivered", "cancelled"].includes(order.status) && journey(order).summary ? `<p class="robot-summary">${escapeHtml(journey(order).summary)}</p>` : ""}${dispatch && order.notes ? `<p>Note: ${escapeHtml(order.notes)}</p>` : ""}</div><div class="order-actions">${dispatch ? (!isFinal ? `<button class="btn btn--primary" data-status="${next}" data-id="${order.id}">Mark: ${escapeHtml(LABELS[next])}</button><button class="btn btn--secondary" data-status="cancelled" data-id="${order.id}">Cancel</button>` : "") : `<button class="btn btn--secondary" data-track="${order.id}">View delivery ↗</button>`}</div></article>`;
 }
 
 function renderOrders() {
@@ -639,7 +683,7 @@ function renderTracking(order) {
   const at = STAGES.indexOf(order.status);
   trackTitle.textContent = LABELS[order.status];
   trackingContent.innerHTML =
-    `<p class="order-id">${mode === "pilot" ? "SUPERVISED PILOT" : "SIMULATED DELIVERY"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())}</p><div class="tracking-route"><div><small>PICKUP</small><strong>${escapeHtml(locationName(order.pickup))}</strong></div><span>→</span><div><small>HANDOFF</small><strong>${escapeHtml(locationName(order.destination))}</strong></div></div>${liveRobot(order) ? `<div class="tracking-live">${campusMapSvg(liveRobot(order))}<p class="tracking-eta"><strong>${escapeHtml(robotSummary(order))}</strong><small>${escapeHtml(robotAge(liveRobot(order)))}</small></p></div>` : ""}<p class="fine">${mode === "pilot" ? (liveRobot(order) ? "Live position from the PathGoX delivery robot (campus simulation). The team still supervises every delivery." : "Status is updated by the team. No live GPS or automatic robot control is connected.") : "Advance this simulation manually to explore the full journey. No real robot is moving."}</p>${
+    `<p class="order-id">${mode === "pilot" ? "SUPERVISED PILOT" : "SIMULATED DELIVERY"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())}</p><div class="tracking-route"><div><small>PICKUP</small><strong>${escapeHtml(locationName(order.pickup))}</strong></div><span>→</span><div><small>HANDOFF</small><strong>${escapeHtml(locationName(order.destination))}</strong></div></div>${order.status === "cancelled" ? "" : (() => { const j = journey(order); return `<div class="tracking-live">${campusMapSvg(j.robot)}<p class="tracking-eta"><strong>${escapeHtml(j.summary)}</strong><small>${escapeHtml(j.age)}</small></p></div>`; })()}${order.items?.length ? `<p class="order-items">${escapeHtml(order.items.map((i) => `${i.qty}× ${menuById.get(i.id)?.name || i.id}`).join(", "))}</p>` : ""}<p class="fine">${mode === "pilot" ? (liveRobot(order) ? "Live position from the PathGoX delivery robot (campus simulation). The team still supervises every delivery." : "Status is updated by the team. Until the robot shares live GPS, its position and arrival time are estimates.") : "Advance this simulation manually to explore the full journey. No real robot is moving."}</p>${
       order.status === "cancelled"
         ? '<div class="notice">This delivery request was cancelled.</div>'
         : `<ol class="timeline">${STAGES.map((s, i) => {
@@ -905,7 +949,12 @@ async function init() {
   // (live robot map and ETA), otherwise every 15 s.
   let ticks = 0;
   setInterval(() => {
-    if (document.hidden || mode !== "pilot") return;
+    if (document.hidden) return;
+    if (mode !== "pilot") {
+      const demo = currentOrders().find((o) => o.id === selectedOrderId);
+      if (trackDialog.open && demo?.status === "en_route") renderTracking(demo);
+      return;
+    }
     ticks += 1;
     const open = currentOrders().find((o) => o.id === selectedOrderId);
     const moving = open && LIVE_STATUSES.includes(open.status);

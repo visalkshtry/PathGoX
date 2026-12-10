@@ -379,19 +379,29 @@ test("storefront pilot submits existing references and operator updates are refl
       doc.querySelector("#modeLabel").textContent,
       "Supervised pilot",
     );
+    // Pilot orders use the bag; the UWGB Dining order number is still required.
     doc.querySelector('[data-add="walking-tacos"]').click();
-    assert.equal(doc.querySelector("#bagCount").textContent, "0");
-    doc.querySelector("#requestButton").click();
+    assert.equal(doc.querySelector("#bagCount").textContent, "1");
+    doc.querySelector("#bagButton").click();
     const form = doc.querySelector("#requestForm");
+    assert.equal(form.elements.reference.required, true);
+    assert.match(doc.querySelector("#bagItems").textContent, /Walking Tacos/);
+    assert.match(doc.querySelector("#bagItems").textContent, /about \d+ min after pickup/);
     form.elements.name.value = "Ellie";
     form.elements.reference.value = "ORDER-42";
     submit(w, form);
     await settle();
     assert.equal(records.size, 1);
+    assert.deepEqual([...records.values()][0].items, [{ id: "walking-tacos", qty: 1 }]);
+    assert.equal(doc.querySelector("#bagCount").textContent, "0");
     assert.equal(
       doc.querySelector("#trackTitle").textContent,
       "Request received",
     );
+    // The route map and an ETA show from the start, before any live GPS.
+    assert(doc.querySelector("#trackingContent .tracking-map"));
+    assert.match(doc.querySelector(".tracking-eta").textContent, /Waiting for the team to confirm/);
+    assert.match(doc.querySelector("#trackingContent").textContent, /1× Walking Tacos/);
     doc.querySelector("#trackDialog").close();
     w.location.hash = "dispatch";
     await settle();
@@ -411,6 +421,8 @@ test("storefront pilot submits existing references and operator updates are refl
       doc.querySelector("#trackTitle").textContent,
       "Team confirmed",
     );
+    assert.match(doc.querySelector(".tracking-eta").textContent, /Confirmed/);
+    assert(doc.querySelector("#trackingContent .map-robot--estimated"));
     assert.equal(
       w.localStorage.getItem("pathgo:pilot-entries").includes(secret),
       false,

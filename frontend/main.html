@@ -151,6 +151,18 @@
           ><span><b>03</b> Meet us at the handoff</span
           ><span class="pilot-badge">STUDENT RESEARCH PILOT</span>
         </div>
+        <section class="route-card" aria-labelledby="routeTitle">
+          <div class="route-card__text">
+            <span class="eyebrow">THE ROUTE</span>
+            <h2 id="routeTitle" class="route-card__title">Phoenix Club → Keith A. Pamperin Hall</h2>
+            <p id="routeFacts" class="route-card__facts"></p>
+            <p class="route-card__note">
+              The robot drives only on paved campus sidewalks. Once your order is
+              on the way, follow it on this map with a live arrival time.
+            </p>
+          </div>
+          <div id="routeMap" class="route-card__map"></div>
+        </section>
         <section id="stores" class="section">
           <div class="section__header">
             <div>
@@ -374,7 +386,7 @@
       </section>
     </main>
     <button id="cartDock" class="cart-dock" type="button" hidden>
-      <span><strong>View demo bag</strong><small id="dockCount"></small></span>
+      <span><strong id="dockLabel">View demo bag</strong><small id="dockCount"></small></span>
       <strong id="dockTotal"></strong><span aria-hidden="true">↗</span>
     </button>
     <footer class="footer">

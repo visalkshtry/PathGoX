@@ -30,12 +30,37 @@ export function snapToRoute([px, py]) {
 
 const pathD = (points) => "M" + points.map(([x, y]) => `${n(x)} ${n(y)}`).join("L");
 
-// SVG markup for the tracking dialog. `robot` is the order's last reported location or null.
+const SEGMENTS = CAMPUS_MAP.routePoints.slice(1).map(([bx, by], i) => {
+  const [ax, ay] = CAMPUS_MAP.routePoints[i];
+  return Math.hypot(bx - ax, by - ay);
+});
+// Route length in metres (SVG units are metres), pickup to drop-off.
+export const ROUTE_METERS = SEGMENTS.reduce((a, b) => a + b, 0);
+
+// The point `progress` (0 = pickup, 1 = drop-off) of the way along the route, in the same
+// shape as snapToRoute. Used when there is no live GPS and the position is only estimated.
+export function pointAlongRoute(progress) {
+  const pts = CAMPUS_MAP.routePoints;
+  let left = Math.max(0, Math.min(1, Number(progress) || 0)) * ROUTE_METERS;
+  for (let i = 0; i < SEGMENTS.length; i += 1) {
+    const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+    if (left <= SEGMENTS[i] || i === SEGMENTS.length - 1) {
+      const t = SEGMENTS[i] ? Math.min(1, left / SEGMENTS[i]) : 0;
+      return { i, x: ax + t * (bx - ax), y: ay + t * (by - ay), heading: (Math.atan2(bx - ax, -(by - ay)) * 180) / Math.PI };
+    }
+    left -= SEGMENTS[i];
+  }
+  return { i: 0, x: pts[0][0], y: pts[0][1], heading: 0 };
+}
+
+// SVG markup for the route map. `robot` is the order's last reported location ({lat, lon}),
+// an estimated position ({progress: 0..1} along the route), or null for the route only.
 export function campusMapSvg(robot) {
   const m = CAMPUS_MAP;
   const [vx, vy, vw, vh] = m.viewBox;
   const live = robot && Number.isFinite(robot.lat) && Number.isFinite(robot.lon);
-  const snap = live ? snapToRoute(projectLatLon(robot.lat, robot.lon)) : null;
+  const estimated = !live && robot && Number.isFinite(robot.progress);
+  const snap = live ? snapToRoute(projectLatLon(robot.lat, robot.lon)) : estimated ? pointAlongRoute(robot.progress) : null;
   const route = snap
     ? [
         `<path class="map-route-done" d="${pathD([...m.routePoints.slice(0, snap.i + 1), [snap.x, snap.y]])}"/>`,
@@ -43,7 +68,7 @@ export function campusMapSvg(robot) {
       ]
     : [`<path class="map-route" d="${m.route}"/>`];
   const parts = [
-    `<svg class="tracking-map" viewBox="${vx} ${vy} ${vw} ${vh}" role="img" aria-label="Campus map with the robot's route${live ? " and live position" : ""}">`,
+    `<svg class="tracking-map" viewBox="${vx} ${vy} ${vw} ${vh}" role="img" aria-label="Campus map with the robot's route${live ? " and live position" : estimated ? " and estimated position" : ""}">`,
     `<rect class="map-ground" x="${vx}" y="${vy}" width="${vw}" height="${vh}"/>`,
     ...m.roads.map((r) => `<path class="map-road" d="${r.d}" stroke-width="${r.width}"/>`),
     ...m.walks.map((w) => `<path class="map-walk" d="${w.d}" stroke-width="${w.width}"/>`),
@@ -56,7 +81,7 @@ export function campusMapSvg(robot) {
   ];
   if (snap) {
     parts.push(
-      `<g class="map-robot" transform="translate(${n(snap.x)} ${n(snap.y)})">`,
+      `<g class="map-robot${estimated ? " map-robot--estimated" : ""}" transform="translate(${n(snap.x)} ${n(snap.y)})">`,
       `<circle class="map-robot-halo" r="6"/>`,
       `<g transform="rotate(${n(snap.heading)})"><circle class="map-robot-body" r="2.4"/><path class="map-robot-arrow" d="M0 -4.6L1.9 -1.2L-1.9 -1.2Z"/></g>`,
       `</g>`,

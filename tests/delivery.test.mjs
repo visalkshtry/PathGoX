@@ -50,16 +50,24 @@ test("live service requires a strong configured dispatch secret", async () => {
     "demo",
   );
 });
-test("live input rejects invalid stops, same stops, missing reference and menu purchases", () => {
+test("live input rejects invalid stops, same stops and a missing dining reference", () => {
   for (const patch of [
     { pickup: "off-campus" },
     { destination: "union" },
     { reference: "" },
-    { items: [{ id: "walking-tacos", qty: 1 }] },
+    { reference: "", items: [{ id: "walking-tacos", qty: 1 }] },
   ])
     assert.throws(() =>
       validateRequest({ ...request, ...patch }, { live: true }),
     );
+});
+test("live orders can carry menu items alongside the UWGB Dining order number", () => {
+  const order = validateRequest(
+    { ...request, pickup: "phoenix-club", items: [{ id: "walking-tacos", qty: 2 }] },
+    { live: true },
+  );
+  assert.deepEqual(order.items, [{ id: "walking-tacos", qty: 2 }]);
+  assert.equal(order.source, "manual-dining-reference");
 });
 test("demo permits optional reference but validates quantity", () => {
   assert.equal(validateRequest({ ...request, reference: "" }).source, "demo");

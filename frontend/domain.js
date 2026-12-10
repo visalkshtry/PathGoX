@@ -343,10 +343,6 @@ export function validateRequest(input, { live = false } = {}) {
     )
   )
     throw new Error("Check the items in your bag.");
-  if (live && items.length)
-    throw new Error(
-      "Menu items cannot be submitted as real dining orders.",
-    );
   return {
     pickup,
     destination,
