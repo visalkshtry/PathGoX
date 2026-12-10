@@ -698,7 +698,7 @@ function tripCard(order) {
   return `<div class="trip${cancelled ? " trip--cancelled" : ""}">${
     cancelled ? "" : `<div class="trip__map tracking-live">${campusMapSvg(j.robot, { fill: true, robotIcon: ROBOT_ICON })}${j.age ? `<span class="trip__flag${j.live ? " trip__flag--live" : ""}">${j.live ? "Live" : "Estimate"}</span>` : ""}</div>`
   }<div class="trip__card"><span class="trip__badge"><span class="trip__badge-icon">${ICONS.meal}</span><span>Robot delivery</span></span><p class="trip__eta"><strong>${escapeHtml(j.eta.value)}</strong>${j.eta.unit ? ` <span>${escapeHtml(j.eta.unit)}</span>` : ""}</p>${
-    j.summary ? `<p class="tracking-eta">${escapeHtml(j.summary.replace(/^(About \d+ min away|Less than a minute away) · /, ""))}${j.age ? `<small>${escapeHtml(j.age)}</small>` : ""}</p>` : ""
+    j.summary ? `<p class="tracking-eta">${escapeHtml(j.summary.replace(/^(About \d+ min away|Less than a minute away) · /, "").replace(/(,| ·) (then )?about \d+ min.*$/, ""))}${j.age ? `<small>${escapeHtml(j.age)}</small>` : ""}</p>` : ""
   }<p class="trip__row">${ICONS.clock}<span>${tripMinutes()} min (${Math.round(ROUTE_METERS)} m) total</span></p><ol class="trip__stops"><li>${ICONS.pin}<span>${escapeHtml(locationName(order.pickup))}</span></li><li>${ICONS.stop}<span>${escapeHtml(locationName(order.destination))}</span></li></ol>${items}</div></div>`;
 }
 
@@ -714,7 +714,7 @@ function renderTracking(order) {
             const event = order.events.find((e) => e.status === s);
             return `<li class="${i <= at ? "done" : ""}">${LABELS[s]}${event ? `<small>${escapeHtml(timestamp(event.at))}</small>` : ""}</li>`;
           }).join("")}</ol>`
-    }${order.notes ? `<p class="muted">Handoff note: ${escapeHtml(order.notes)}</p>` : ""}<div class="tracking-actions">${mode !== "pilot" && at >= 0 && at < STAGES.length - 1 ? `<button class="btn btn--primary" data-advance="${STAGES[at + 1]}">Advance demo →</button>` : ""}${["requested", "accepted"].includes(order.status) ? '<button class="btn btn--secondary" data-cancel>Cancel request</button>' : ""}<button class="btn btn--secondary" data-refresh-track>Refresh ↻</button></div>`;
+    }${order.notes ? `<p class="muted">Handoff note: ${escapeHtml(order.notes)}</p>` : ""}<div class="tracking-actions">${mode !== "pilot" && at >= 0 && at < STAGES.length - 1 ? `<button class="btn btn--primary" data-advance="${STAGES[at + 1]}">Advance<span class="wide-only"> demo</span> →</button>` : ""}${["requested", "accepted"].includes(order.status) ? '<button class="btn btn--secondary" data-cancel>Cancel<span class="wide-only"> request</span></button>' : ""}<button class="btn btn--secondary" data-refresh-track>Refresh ↻</button></div>`;
 }
 
 async function openTracking(id) {

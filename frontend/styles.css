@@ -2087,3 +2087,87 @@ p.sample-note {
   /* The map's "Estimate" tag already says this; keep the line short. */
   #trackDialog .trip__card .tracking-eta small { display: none; }
 }
+
+/* Phones: the whole delivery view fits the screen with no scrolling. The sheet is a full-height
+   column; the map takes whatever height is left after the header, card, progress and buttons. */
+@media (max-width: 760px) {
+  #trackDialog[open] {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  #trackDialog .dialog-header { flex: none; margin-bottom: 0; }
+  #trackDialog #trackingContent {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  #trackDialog .trip {
+    flex: 1 1 auto;
+    min-height: auto; /* never shorter than map minimum + card, so nothing overlaps */
+    display: flex;
+    flex-direction: column;
+    margin: 0 0 10px;
+  }
+  #trackDialog .trip__map {
+    flex: 1 1 auto;
+    min-height: 120px;
+    height: auto;
+  }
+  #trackDialog .trip__map .tracking-map { position: absolute; inset: 0; }
+  #trackDialog .trip__card { flex: none; }
+  /* Status timeline becomes a thin progress bar under the header (labels stay for screen readers). */
+  #trackDialog .timeline {
+    order: -1;
+    flex: none;
+    display: flex;
+    gap: 4px;
+    margin: 0 calc(-1 * var(--dialog-padding-inline));
+    padding: 0 var(--dialog-padding-inline) 8px;
+    background: var(--bg);
+  }
+  #trackDialog .timeline li {
+    flex: 1;
+    height: 5px;
+    padding: 0;
+    border-radius: 3px;
+    background: #d8dfcf;
+    font-size: 0;
+    color: transparent;
+  }
+  #trackDialog .timeline li.done { background: var(--green); }
+  #trackDialog .timeline li::before,
+  #trackDialog .timeline li::after,
+  #trackDialog .timeline small { display: none; }
+  #trackDialog .notice { order: -1; margin: 8px 0; }
+  #trackDialog .tracking-actions { order: 1; flex: none; gap: 8px; flex-wrap: nowrap; }
+  #trackDialog .tracking-actions > .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 6px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  #trackDialog .muted { order: 2; margin: 8px 0 0; font-size: 12px; }
+  #trackDialog .order-id { order: 3; margin: 8px 0 0; }
+  #trackDialog .fine { order: 4; margin: 2px 0 0; line-height: 1.4; }
+}
+/* Short phones: drop the badge so the map keeps some height. */
+@media (max-width: 760px) and (max-height: 700px) {
+  #trackDialog .trip__badge { display: none; }
+  #trackDialog .trip__eta { margin-top: 0; }
+}
+@media (max-width: 760px) and (max-height: 600px) {
+  #trackDialog .trip__card { margin-top: -12px; padding-top: 10px; padding-bottom: 8px; }
+  #trackDialog .trip__map { min-height: 110px; }
+  #trackDialog .trip__row { margin-top: 8px; padding: 8px 0; }
+  #trackDialog .trip__stops { padding-top: 8px; gap: 10px; }
+  #trackDialog .fine { display: none; }
+}
+@media (max-width: 760px) {
+  /* Short button labels so three buttons fit one row on small phones. */
+  #trackDialog .wide-only { display: none; }
+}
