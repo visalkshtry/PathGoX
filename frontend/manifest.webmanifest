@@ -1,6 +1,6 @@
 {
-  "name": "PathGo Campus Delivery",
-  "short_name": "PathGo",
+  "name": "PathGoX Campus Delivery",
+  "short_name": "PathGoX",
   "description": "A little help getting there. UWGB student delivery pilot.",
   "start_url": "/",
   "display": "standalone",

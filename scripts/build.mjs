@@ -44,4 +44,4 @@ manifest.icons = manifest.icons.map((icon) => ({ ...icon, src: assets.get(icon.s
 await writeFile("dist/manifest.webmanifest", JSON.stringify(manifest, null, 2) + "\n");
 await writeFile("dist/index.html", html);
 await writeFile("dist/main.html", html);
-console.log("Built PathGo with versioned assets; Vercel serves api/deliveries.js separately.");
+console.log("Built PathGoX with versioned assets; Vercel serves api/deliveries.js separately.");

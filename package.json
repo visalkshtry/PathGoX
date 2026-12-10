@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "PathGo campus delivery pilot for UW–Green Bay",
+  "description": "PathGoX campus delivery pilot for UW–Green Bay",
   "engines": {
     "node": "22.x"
   },

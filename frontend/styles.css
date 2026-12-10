@@ -1,5 +1,5 @@
 /* =========================================================
-   PathGo — campus delivery pilot, UW–Green Bay
+   PathGoX — campus delivery pilot, UW–Green Bay
    Responsive campus storefront
    ========================================================= */
 
@@ -63,7 +63,7 @@ a {
   z-index: 999;
 }
 
-/* PathGo campus theme — optimised v2 */
+/* PathGoX campus theme — optimised v2 */
 :root {
   --bg: #fcfbf7;
   --text: #173f32;

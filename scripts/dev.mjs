@@ -56,5 +56,5 @@ createServer(async (req, res) => {
     res.writeHead(404).end("Not found");
   }
 }).listen(process.env.PORT || 4173, () =>
-  console.log("PathGo is ready on port " + (process.env.PORT || 4173)),
+  console.log("PathGoX is ready on port " + (process.env.PORT || 4173)),
 );

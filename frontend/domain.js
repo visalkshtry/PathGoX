@@ -243,9 +243,9 @@ export const MENU = [
 export const isPricedItem = (item) =>
   Number.isFinite(item?.price) && item.price >= 0;
 // One photo per menu item (thumb = 432 px copy for phones and the bag): Wikimedia Commons (free licences) or a product image supplied by
-// the PathGo team (no source link). Credits are shown in the footer.
+// the PathGoX team (no source link). Credits are shown in the footer.
 export const MENU_PHOTOS = {
-  "walking-tacos": { src: "assets/menu/walking-tacos-team.webp", thumb: "assets/menu/walking-tacos-team-sm.webp", alt: "Walking taco: Nacho Cheese Doritos bag filled with taco meat, lettuce and tomato", credit: "Photo supplied by the PathGo team" },
+  "walking-tacos": { src: "assets/menu/walking-tacos-team.webp", thumb: "assets/menu/walking-tacos-team-sm.webp", alt: "Walking taco: Nacho Cheese Doritos bag filled with taco meat, lettuce and tomato", credit: "Photo supplied by the PathGoX team" },
   "pull-apart-cinnamon-roll": { src: "assets/menu/pull-apart-cinnamon-roll-0.webp", thumb: "assets/menu/pull-apart-cinnamon-roll-0-sm.webp", alt: "Cinnamon pull-apart bread in a loaf pan", credit: "Neil Conway from Oakland, USA · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Cinnamon_Pull-Apart_Bread_(5795920810).jpg" },
   "chicken-wings": { src: "assets/menu/chicken-wings-5.webp", thumb: "assets/menu/chicken-wings-5-sm.webp", alt: "Bowl of saucy buffalo chicken wings", credit: "stef yau · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Homemade_buffalo_wings.jpg" },
   "mac-n-cheese": { src: "assets/menu/mac-n-cheese-0.webp", thumb: "assets/menu/mac-n-cheese-0-sm.webp", alt: "Bowl of macaroni and cheese", credit: "Stuart Spivack from Cleveland, Ohio, USA · CC BY-SA 2.0", source: "https://commons.wikimedia.org/wiki/File:Flickr_stuart_spivack_173603796--Macaroni_and_cheese.jpg" },

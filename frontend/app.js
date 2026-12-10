@@ -378,7 +378,7 @@ function renderBag() {
   $("#requestForm").elements.reference.required = mode === "pilot";
   checkoutNote.textContent =
     mode === "pilot"
-      ? "First place and pay for these items in the UWGB Dining app, then enter that order number above. PathGo does not take payment. The team confirms every request before the robot picks it up."
+      ? "First place and pay for these items in the UWGB Dining app, then enter that order number above. PathGoX does not take payment. The team confirms every request before the robot picks it up."
       : "Demo only. Prices are from the supplied Phoenix Club menu screenshots. No food will be ordered and no payment will be charged.";
   submitRequest.textContent =
     mode === "pilot"
@@ -586,7 +586,7 @@ function robotSummary(order) {
 // Without live GPS the robot's position and arrival time are estimated from the order's status
 // and when it left Phoenix Club, using the robot's 2-minute trip on the campus route.
 const TRIP_SECONDS = 120;
-const ROBOT_ICON = "assets/robot.svg"; // the PathGo robot, shown at its position on the map
+const ROBOT_ICON = "assets/robot.svg"; // the PathGoX robot, shown at its position on the map
 const tripMinutes = () => Math.max(1, Math.round(TRIP_SECONDS / 60));
 
 // The headline figure on the tracking card: time left once moving, otherwise the trip time.
@@ -919,7 +919,7 @@ $("#clearData").addEventListener("click", () => {
   renderOrders();
   if (page === "dispatch") renderDispatch();
   closeDialog(privacyDialog);
-  toast("PathGo data cleared from this device.");
+  toast("PathGoX data cleared from this device.");
 });
 
 window.addEventListener("storage", (event) => {

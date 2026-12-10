@@ -57,7 +57,7 @@ export function pointAlongRoute(progress) {
 // an estimated position ({progress: 0..1} along the route), or null for the route only.
 // `fill` frames the route (both stops, their labels and the robot) centred in a frame of any shape;
 // the rest of the campus map shows around it where the frame is wider or taller.
-// `robotIcon` is the URL of the PathGo robot picture, drawn upright with its wheels on the spot.
+// `robotIcon` is the URL of the PathGoX robot picture, drawn upright with its wheels on the spot.
 export function campusMapSvg(robot, { fill = false, robotIcon = "" } = {}) {
   const m = CAMPUS_MAP;
   const [vx, vy, vw, vh] = m.viewBox;
