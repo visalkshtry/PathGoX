@@ -1871,39 +1871,6 @@ p.sample-note {
   }
 }
 
-/* Homepage route card: campus map + typical trip time */
-.route-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 28px;
-  align-items: center;
-  margin: 8px 0 40px;
-  padding: 28px;
-  border: 1px solid var(--stroke);
-  border-radius: 22px;
-  background: #f4f6ee;
-}
-.route-card__title {
-  margin: 8px 0 10px;
-  font-size: clamp(22px, 2.6vw, 30px);
-  line-height: 1.2;
-  color: var(--green);
-}
-.route-card__facts {
-  margin: 0 0 10px;
-  font-weight: 600;
-  color: var(--green);
-}
-.route-card__note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.route-card__map .tracking-map {
-  max-height: 380px;
-  border-radius: 14px;
-}
 .order-items {
   margin: 6px 0;
   font-size: 14px;
@@ -1915,17 +1882,6 @@ p.sample-note {
 }
 .map-robot--estimated .map-robot-halo {
   opacity: 0.35;
-}
-@media (max-width: 760px) {
-  .route-card {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 20px;
-    margin-bottom: 28px;
-  }
-  .route-card__map .tracking-map {
-    max-height: 300px;
-  }
 }
 
 /* Trip view (tracking): full-width map with a card over its lower edge, ride-app style. */

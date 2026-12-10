@@ -630,13 +630,6 @@ function journey(order) {
   }
 }
 
-// Homepage route card: the campus map with the robot's route and typical trip time.
-const routeMap = $("#routeMap");
-if (routeMap) {
-  routeMap.innerHTML = campusMapSvg({ progress: 0 }, { robotIcon: ROBOT_ICON });
-  $("#routeFacts").textContent = `${Math.round(ROUTE_METERS)} m on paved sidewalks · about ${tripMinutes()} min by robot`;
-}
-
 function robotAge(robot) {
   const seconds = Math.max(0, Math.round((Date.now() - Date.parse(robot.at)) / 1000));
   if (!Number.isFinite(seconds)) return "";
