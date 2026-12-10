@@ -1,5 +1,10 @@
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
-import { validateRequest, canTransition } from "../frontend/domain.js";
+import {
+  validateRequest,
+  canTransition,
+  validateLocation,
+  LIVE_STATUSES,
+} from "../frontend/domain.js";
 export const digest = (s) => createHash("sha256").update(s).digest("hex");
 const equal = (a, b) =>
   typeof a === "string" &&
@@ -78,6 +83,27 @@ export function createService({
       return fail(403, "This request needs its tracking key.");
     if (method === "GET")
       return { status: 200, body: { order: publicOrder(order) } };
+    if (method === "PATCH" && body.location !== undefined) {
+      // Live robot position, ETA and distance left: only from the robot gateway (dispatch key),
+      // only while the delivery is moving. Not an event; the status is unchanged.
+      if (!operator)
+        return fail(403, "Only the delivery team can update the robot position.");
+      if (!LIVE_STATUSES.includes(order.status))
+        return fail(409, "Live position is only shared while the delivery is in progress.");
+      let location;
+      try {
+        location = validateLocation(body.location);
+      } catch (e) {
+        return fail(400, e.message);
+      }
+      const next = {
+        ...order,
+        robot: { ...location, at: new Date(now()).toISOString() },
+      };
+      if (!(await store.update(next, order.status)))
+        return fail(409, "The request changed. Refresh and try again.");
+      return { status: 200, body: { order: publicOrder(next) } };
+    }
     if (method === "PATCH") {
       if (!canTransition(order.status, body.status, { customer: !operator }))
         return fail(

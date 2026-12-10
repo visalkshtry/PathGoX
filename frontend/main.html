@@ -187,8 +187,6 @@
                 aria-pressed="true"
               >
                 All items</button
-              ><button class="cat" data-category="Combo Meals" aria-pressed="false">
-                Combo Meals</button
               ><button class="cat" data-category="Eats" aria-pressed="false">
                 Eats</button
               ><button class="cat" data-category="Pizza" aria-pressed="false">
@@ -201,7 +199,7 @@
                 Drinks
               </button>
             </div>
-            <span class="sample-note">Illustrative category photos · prices from supplied Phoenix Club menu</span>
+            <span class="sample-note">Illustrative item photos · prices from supplied Phoenix Club menu</span>
           </div>
           <div class="menu-controls">
             <button id="budgetFilter" class="filter-toggle" type="button" aria-pressed="false">$5 and under</button>
@@ -391,7 +389,8 @@
         <nav class="footer__links">
           <a href="#campus">Campus connect</a
           ><a href="#dispatch">Team dispatch</a
-          ><button class="text-btn" id="privacyButton">Privacy & data</button>
+          ><button class="text-btn" id="privacyButton">Privacy & data</button
+          ><button class="text-btn" id="creditsButton">Photo credits</button>
         </nav>
       </div>
     </footer>
@@ -456,6 +455,21 @@
         </button>
       </div>
       <div id="trackingContent"></div>
+    </dialog>
+    <dialog id="creditsDialog" aria-labelledby="creditsTitle">
+      <div class="dialog-header">
+        <h2 id="creditsTitle">Photo credits</h2>
+        <button class="close-btn" data-close aria-label="Close photo credits">
+          ×
+        </button>
+      </div>
+      <p>
+        Menu photos are illustrative. Most are from Wikimedia Commons under the
+        licences shown, cropped and resized for this site; product images are
+        credited to the brand. Brands belong to their owners;
+        PathGo is not affiliated with them.
+      </p>
+      <ul class="credits-list" id="creditsList"></ul>
     </dialog>
     <dialog id="privacyDialog" aria-labelledby="privacyTitle">
       <div class="dialog-header">

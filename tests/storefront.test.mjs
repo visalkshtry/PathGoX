@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
 import * as domain from "../frontend/domain.js";
+import * as campusMap from "../frontend/campus-map.js";
 import { createService } from "../server/service.js";
 const html = await readFile(
   new URL("../frontend/main.html", import.meta.url),
@@ -11,7 +12,9 @@ const html = await readFile(
 const css = await readFile(new URL("../frontend/styles.css", import.meta.url), "utf8");
 const script = (
   await readFile(new URL("../frontend/app.js", import.meta.url), "utf8")
-).replace(/^import\s*\{[\s\S]*?\}\s*from\s*["']\.\/domain\.js["'];?/, "");
+)
+  .replace(/^import\s*\{[\s\S]*?\}\s*from\s*["']\.\/domain\.js["'];?/, "")
+  .replace(/^\s*import\s*\{[^}]*\}\s*from\s*["']\.\/campus-map\.js["'];?/, "");
 const settle = () => new Promise((r) => setTimeout(r, 20));
 async function browser({ service, stored = {}, sessionStored = {}, fetcher } = {}) {
   const dom = new JSDOM(html, {
@@ -25,7 +28,7 @@ async function browser({ service, stored = {}, sessionStored = {}, fetcher } = {
   w.document.head.append(style);
   const errors = [];
   w.addEventListener("error", (e) => errors.push(e.message));
-  Object.assign(w, domain);
+  Object.assign(w, domain, campusMap);
   w.scrollTo = () => {};
   w.matchMedia = () => ({ matches: true });
   w.confirm = () => true;
@@ -82,26 +85,25 @@ test("storefront demo supports searching, bag quantity, request, full timeline, 
   try {
     const { w, doc } = b;
     assert.equal(doc.querySelector("#bagCount").textContent, "0");
-    assert.equal(doc.querySelectorAll("#storeGrid .card").length, 42);
-    assert.equal(doc.querySelectorAll("[data-add]").length, 40);
-    assert.equal(doc.querySelectorAll('#storeGrid img[loading="lazy"][width="960"][height="640"]').length, 40);
+    // Only items with a real photo are listed, and every one can be added to the bag.
+    assert.equal(doc.querySelectorAll("#storeGrid .card").length, 37);
+    assert.equal(doc.querySelectorAll("[data-add]").length, 37);
+    assert.equal(doc.querySelectorAll('#storeGrid img[loading="lazy"][width="720"][height="480"]').length, 37);
+    assert.equal(doc.querySelector(".card--text"), null);
     doc.querySelector('[data-category="Drinks"]').click();
-    assert.equal(doc.querySelectorAll("#storeGrid .card").length, 18);
-    assert.equal(doc.querySelectorAll("[data-add]").length, 17);
+    assert.equal(doc.querySelectorAll("#storeGrid .card").length, 15);
+    assert.equal(doc.querySelectorAll("[data-add]").length, 15);
     type(w, doc.querySelector("#searchInput"), "bubblr");
     await settle();
-    assert.equal(doc.querySelectorAll("[data-add]").length, 4);
+    assert.equal(doc.querySelectorAll("[data-add]").length, 3);
     doc.querySelector('[data-category="Pizza"]').click();
     assert.equal(doc.querySelectorAll("[data-add]").length, 0);
     assert.match(doc.querySelector("#menuResults").textContent, /0 items in Pizza/);
     doc.querySelector("#resetFilters").click();
     assert.equal(doc.querySelector("#searchInput").value, "");
-    assert.equal(doc.querySelectorAll("[data-add]").length, 40);
-    doc.querySelector('[data-category="Combo Meals"]').click();
-    assert.equal(doc.querySelectorAll("#storeGrid .card").length, 1);
-    assert.equal(doc.querySelector("[data-add]"), null);
-    assert.equal(doc.querySelector("#storeGrid img"), null);
-    assert.match(doc.querySelector("#storeGrid").textContent, /Price not listed/);
+    assert.equal(doc.querySelectorAll("[data-add]").length, 37);
+    assert.equal(doc.querySelector('[data-category="Combo Meals"]'), null);
+    assert.doesNotMatch(doc.querySelector("#storeGrid").textContent, /Price not listed|Tailgate Trio|Starry/);
     doc.querySelector('[data-category="All"]').click();
     type(w, doc.querySelector("#searchInput"), "no-such-food");
     await settle();
@@ -209,7 +211,7 @@ test("checkout drafts survive a tab reload and Phoenix Club bags retain the corr
     const form = doc.querySelector("#requestForm");
     type(w, form.elements.name, "Bishal");
     type(w, form.elements.reference, "RECEIPT-42");
-    form.elements.destination.value = "housing";
+    form.elements.destination.value = "pamperin";
     form.elements.destination.dispatchEvent(new w.Event("change", { bubbles: true }));
     form.elements.pickup.value = "social-house";
     form.elements.pickup.dispatchEvent(new w.Event("change", { bubbles: true }));
@@ -225,7 +227,7 @@ test("checkout drafts survive a tab reload and Phoenix Club bags retain the corr
       const nextForm = reloaded.doc.querySelector("#requestForm");
       assert.equal(nextForm.elements.name.value, "Bishal");
       assert.equal(nextForm.elements.reference.value, "RECEIPT-42");
-      assert.equal(nextForm.elements.destination.value, "housing");
+      assert.equal(nextForm.elements.destination.value, "pamperin");
       reloaded.doc.querySelector("#bagButton").click();
       submit(reloaded.w, nextForm);
       await settle();
@@ -233,7 +235,7 @@ test("checkout drafts survive a tab reload and Phoenix Club bags retain the corr
       assert.equal(reloaded.w.sessionStorage.getItem("pathgo:request-draft"), null);
       const orders = JSON.parse(reloaded.w.localStorage.getItem("pathgo:demo-orders"));
       assert.equal(orders[0].pickup, "phoenix-club");
-      assert.equal(orders[0].destination, "housing");
+      assert.equal(orders[0].destination, "pamperin");
       assert.deepEqual(reloaded.errors, []);
     } finally {
       reloaded.close();

@@ -1786,3 +1786,54 @@ form textarea:focus {
     animation: none !important;
   }
 }
+
+/* Live robot tracking map (campus-map.js) */
+.tracking-live {
+  margin: 1rem 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #dfe8d6;
+}
+.tracking-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 46vh;
+}
+.map-ground { fill: #dfe8d6; }
+.map-road { fill: none; stroke: #c4c4c0; stroke-linecap: round; stroke-linejoin: round; }
+.map-walk { fill: none; stroke: #ffffff; stroke-linecap: round; stroke-linejoin: round; }
+.map-building { fill: #cdbcab; stroke: #a89584; stroke-width: 0.4; }
+.map-route { fill: none; stroke: #16a34a; stroke-width: 1.4; stroke-dasharray: 3 2; stroke-linecap: round; }
+.map-route-done { fill: none; stroke: #2563eb; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+.map-pickup { fill: #16a34a; stroke: #ffffff; stroke-width: 0.8; }
+.map-drop { fill: #f59e0b; stroke: #ffffff; stroke-width: 0.8; }
+.map-label { font: 600 4.2px system-ui, sans-serif; fill: #4b3f35; }
+.map-robot-halo { fill: #2563eb; opacity: 0.18; }
+.map-robot-body { fill: #2563eb; stroke: #ffffff; stroke-width: 0.8; }
+.map-robot-arrow { fill: #ffffff; }
+.tracking-eta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  background: #ffffff;
+}
+.tracking-eta small { color: #6b7280; white-space: nowrap; }
+.robot-summary { margin: 0.4rem 0 0; font-weight: 600; color: #1d4ed8; }
+
+/* Photo credits dialog */
+.credits-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+.credits-list a {
+  color: inherit;
+}

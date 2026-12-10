@@ -10,7 +10,9 @@ import {
   locationName,
   validateRequest,
   canTransition,
+  LIVE_STATUSES,
 } from "./domain.js";
+import { campusMapSvg } from "./campus-map.js";
 // Extended from Dhok-'s storefront: category filtering, escaped card rendering,
 // search, and scroll navigation now connect to a delivery workflow.
 
@@ -228,8 +230,8 @@ function renderStores(list) {
   storeGrid.innerHTML = list
     .map(
       (s) => {
-        const photo = isPricedItem(s) ? MENU_PHOTOS[s.category] : null;
-        return `<article class="card${photo ? "" : " card--text"}">${photo ? `<div class="card__img"><img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" width="960" height="640" loading="lazy" decoding="async"></div><span class="card__quantity" data-cart-qty="${s.id}" hidden></span>` : ""}<div class="card__body"><span class="card__tag">Phoenix Club · ${escapeHtml(s.category)}</span><h3 class="card__title">${escapeHtml(s.name)}</h3><div class="card__meta"><span>${isPricedItem(s) ? money(s.price) : "Price not listed"}</span>${isPricedItem(s) ? `<button class="add-button" data-add="${s.id}" aria-label="Add ${escapeHtml(s.name)} to demo bag">+</button>` : ""}</div></div></article>`;
+        const photo = isPricedItem(s) ? MENU_PHOTOS[s.id] : null;
+        return `<article class="card${photo ? "" : " card--text"}">${photo ? `<div class="card__img"><img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" width="720" height="480" loading="lazy" decoding="async"></div><span class="card__quantity" data-cart-qty="${s.id}" hidden></span>` : ""}<div class="card__body"><span class="card__tag">Phoenix Club · ${escapeHtml(s.category)}</span><h3 class="card__title">${escapeHtml(s.name)}</h3><div class="card__meta"><span>${isPricedItem(s) ? money(s.price) : "Price not listed"}</span>${isPricedItem(s) ? `<button class="add-button" data-add="${s.id}" aria-label="Add ${escapeHtml(s.name)} to demo bag">+</button>` : ""}</div></div></article>`;
       },
     )
     .join("");
@@ -338,7 +340,7 @@ function renderBag() {
     ? items
         .map((i) => {
           const m = menuById.get(i.id);
-          const photo = MENU_PHOTOS[m.category];
+          const photo = MENU_PHOTOS[m.id];
           return `<div class="bag-row">${photo ? `<img src="${escapeHtml(photo.src)}" alt="" width="50" height="50" loading="lazy" decoding="async">` : ""}<div><h3>${escapeHtml(m.name)}</h3><p>${money(m.price * i.qty)}</p></div><div class="quantity"><button type="button" data-qty="${i.id}" data-delta="-1" aria-label="Remove one ${escapeHtml(m.name)}">−</button><span>${i.qty}</span><button type="button" data-qty="${i.id}" data-delta="1" aria-label="Add one ${escapeHtml(m.name)}"${i.qty >= 10 ? " disabled" : ""}>+</button></div></div>`;
         })
         .join("") +
@@ -429,7 +431,7 @@ document
   );
 
 // Close dialogs on backdrop click
-[bagDialog, trackDialog, $("#privacyDialog")].forEach((dlg) => {
+[bagDialog, trackDialog, $("#privacyDialog"), $("#creditsDialog")].forEach((dlg) => {
   dlg.addEventListener("close", syncDialogScroll);
   dlg.addEventListener("cancel", (event) => {
     event.preventDefault();
@@ -450,7 +452,7 @@ for (const [field, locations] of [
   $("#requestForm").elements[field].innerHTML = locations.map(
     (l) => `<option value="${l.id}">${escapeHtml(l.name)}</option>`,
   ).join("");
-$("#requestForm").elements.destination.value = "library";
+$("#requestForm").elements.destination.value = "pamperin";
 
 const draftFields = { pickup: 40, destination: 40, name: 60, reference: 80, notes: 300 };
 function saveRequestDraft() {
@@ -543,10 +545,31 @@ function emptyOrders() {
 
 const currentOrders = () => (mode === "pilot" ? pilotOrders : demoOrders);
 
+// Live robot position reported for an order that is moving (see validateLocation).
+const liveRobot = (order) =>
+  order.robot && LIVE_STATUSES.includes(order.status) ? order.robot : null;
+
+function robotSummary(order) {
+  const robot = liveRobot(order);
+  if (!robot) return "";
+  if (order.status === "arrived") return "The robot is at the drop-off.";
+  const parts = [];
+  if (Number.isFinite(robot.etaSeconds))
+    parts.push(robot.etaSeconds < 60 ? "Less than a minute away" : `About ${Math.round(robot.etaSeconds / 60)} min away`);
+  if (Number.isFinite(robot.remainingMeters)) parts.push(`${robot.remainingMeters} m to go`);
+  return parts.join(" · ");
+}
+
+function robotAge(robot) {
+  const seconds = Math.max(0, Math.round((Date.now() - Date.parse(robot.at)) / 1000));
+  if (!Number.isFinite(seconds)) return "";
+  return seconds < 10 ? "Updated just now" : seconds < 120 ? `Updated ${seconds} s ago` : `Last seen ${Math.round(seconds / 60)} min ago`;
+}
+
 function orderCard(order, { dispatch = false } = {}) {
   const next = STAGES[STAGES.indexOf(order.status) + 1];
   const isFinal = ["delivered", "cancelled"].includes(order.status);
-  return `<article class="order-card"><div><span class="order-id">${mode === "pilot" ? "PILOT" : "DEMO"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())} · ${escapeHtml(timestamp(order.createdAt))}</span><h3>${escapeHtml(locationName(order.pickup))} → ${escapeHtml(locationName(order.destination))}</h3><p>${escapeHtml(order.name)}${order.reference ? ` · Order ${escapeHtml(order.reference)}` : ""}</p><span class="tag">${escapeHtml(LABELS[order.status] || order.status)}</span>${dispatch && order.notes ? `<p>Note: ${escapeHtml(order.notes)}</p>` : ""}</div><div class="order-actions">${dispatch ? (!isFinal ? `<button class="btn btn--primary" data-status="${next}" data-id="${order.id}">Mark: ${escapeHtml(LABELS[next])}</button><button class="btn btn--secondary" data-status="cancelled" data-id="${order.id}">Cancel</button>` : "") : `<button class="btn btn--secondary" data-track="${order.id}">View delivery ↗</button>`}</div></article>`;
+  return `<article class="order-card"><div><span class="order-id">${mode === "pilot" ? "PILOT" : "DEMO"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())} · ${escapeHtml(timestamp(order.createdAt))}</span><h3>${escapeHtml(locationName(order.pickup))} → ${escapeHtml(locationName(order.destination))}</h3><p>${escapeHtml(order.name)}${order.reference ? ` · Order ${escapeHtml(order.reference)}` : ""}</p><span class="tag">${escapeHtml(LABELS[order.status] || order.status)}</span>${liveRobot(order) ? `<p class="robot-summary">${escapeHtml(robotSummary(order))}</p>` : ""}${dispatch && order.notes ? `<p>Note: ${escapeHtml(order.notes)}</p>` : ""}</div><div class="order-actions">${dispatch ? (!isFinal ? `<button class="btn btn--primary" data-status="${next}" data-id="${order.id}">Mark: ${escapeHtml(LABELS[next])}</button><button class="btn btn--secondary" data-status="cancelled" data-id="${order.id}">Cancel</button>` : "") : `<button class="btn btn--secondary" data-track="${order.id}">View delivery ↗</button>`}</div></article>`;
 }
 
 function renderOrders() {
@@ -593,7 +616,7 @@ function renderTracking(order) {
   const at = STAGES.indexOf(order.status);
   trackTitle.textContent = LABELS[order.status];
   trackingContent.innerHTML =
-    `<p class="order-id">${mode === "pilot" ? "SUPERVISED PILOT" : "SIMULATED DELIVERY"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())}</p><div class="tracking-route"><div><small>PICKUP</small><strong>${escapeHtml(locationName(order.pickup))}</strong></div><span>→</span><div><small>HANDOFF</small><strong>${escapeHtml(locationName(order.destination))}</strong></div></div><p class="fine">${mode === "pilot" ? "Status is updated by the team. No live GPS or automatic robot control is connected." : "Advance this simulation manually to explore the full journey. No real robot is moving."}</p>${
+    `<p class="order-id">${mode === "pilot" ? "SUPERVISED PILOT" : "SIMULATED DELIVERY"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())}</p><div class="tracking-route"><div><small>PICKUP</small><strong>${escapeHtml(locationName(order.pickup))}</strong></div><span>→</span><div><small>HANDOFF</small><strong>${escapeHtml(locationName(order.destination))}</strong></div></div>${liveRobot(order) ? `<div class="tracking-live">${campusMapSvg(liveRobot(order))}<p class="tracking-eta"><strong>${escapeHtml(robotSummary(order))}</strong><small>${escapeHtml(robotAge(liveRobot(order)))}</small></p></div>` : ""}<p class="fine">${mode === "pilot" ? (liveRobot(order) ? "Live position from the PathGoX delivery robot (campus simulation). The team still supervises every delivery." : "Status is updated by the team. No live GPS or automatic robot control is connected.") : "Advance this simulation manually to explore the full journey. No real robot is moving."}</p>${
       order.status === "cancelled"
         ? '<div class="notice">This delivery request was cancelled.</div>'
         : `<ol class="timeline">${STAGES.map((s, i) => {
@@ -763,6 +786,16 @@ locationGrid.innerHTML = LOCATIONS.map(
     `<div class="location-card"><strong>↗ ${escapeHtml(l.name)}</strong><p>${escapeHtml(l.detail)}</p></div>`,
 ).join("");
 
+// ── Photo credits dialog ──
+const creditsDialog = $("#creditsDialog");
+$("#creditsList").innerHTML = [...new Map(Object.values(MENU_PHOTOS).map((p) => [p.src, p])).values()]
+  .map((p) => `<li>${escapeHtml(p.alt)}: ${p.source ? `<a href="${escapeHtml(p.source)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.credit)}</a>` : escapeHtml(p.credit)}</li>`)
+  .join("");
+$("#creditsButton").addEventListener("click", () => {
+  creditsDialog.showModal();
+  syncDialogScroll();
+});
+
 // ── Privacy dialog ──────────────────────────────────────────────────────────
 const privacyDialog = $("#privacyDialog");
 $("#privacyButton").addEventListener("click", () => {
@@ -789,7 +822,7 @@ $("#clearData").addEventListener("click", () => {
   operatorKey = "";
   clearRequestDraft();
   $("#requestForm").reset();
-  $("#requestForm").elements.destination.value = "library";
+  $("#requestForm").elements.destination.value = "pamperin";
   renderBag();
   counts();
   renderOrders();
@@ -845,11 +878,17 @@ $("#retryService").addEventListener("click", loadService);
 async function init() {
   setActiveCategory("All");
   await loadService();
-  // Refresh pilot data while the tab is visible
+  // Refresh pilot data while the tab is visible: every 3 s while the open delivery is moving
+  // (live robot map and ETA), otherwise every 15 s.
+  let ticks = 0;
   setInterval(() => {
     if (document.hidden || mode !== "pilot") return;
-    if (trackDialog.open) openTracking(selectedOrderId).catch(() => {});
-    if (page === "orders") refreshOrders({ quiet: true });
-  }, 15000);
+    ticks += 1;
+    const open = currentOrders().find((o) => o.id === selectedOrderId);
+    const moving = open && LIVE_STATUSES.includes(open.status);
+    if (trackDialog.open && (moving || ticks % 5 === 0))
+      openTracking(selectedOrderId).catch(() => {});
+    if (page === "orders" && ticks % 5 === 0) refreshOrders({ quiet: true });
+  }, 3000);
 }
 init();

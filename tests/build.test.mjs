@@ -65,3 +65,14 @@ test("production assets resolve and module URLs change together when the menu ch
     await rm(cwd, { recursive: true, force: true });
   }
 });
+
+test("every menu photo belongs to a real menu item and carries a licence credit", async () => {
+  const { MENU, MENU_PHOTOS } = await import("../frontend/domain.js");
+  const ids = new Set(MENU.map((m) => m.id));
+  for (const [id, photo] of Object.entries(MENU_PHOTOS)) {
+    assert.ok(ids.has(id), `photo for unknown item ${id}`);
+    assert.match(photo.src, /^assets\/menu\/.+\.webp$/);
+    assert.ok(photo.alt && photo.credit, id);
+    if (photo.source) assert.ok(photo.source.startsWith("https://commons.wikimedia.org/"), id);
+  }
+});

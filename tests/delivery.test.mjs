@@ -6,8 +6,8 @@ import handler from "../api/deliveries.js";
 const operatorToken = "test-operator-key-with-32-plus-characters";
 const request = {
   name: "Bishal",
-  pickup: "union",
-  destination: "library",
+  pickup: "phoenix-club",
+  destination: "pamperin",
   reference: "TEST-42",
   notes: "Main entrance",
   items: [],

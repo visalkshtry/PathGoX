@@ -1,5 +1,6 @@
 import { createService } from "../server/service.js";
 import { redisStore } from "../server/redis.js";
+import { memoryStore } from "../server/memory.js";
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -11,7 +12,9 @@ export default async function handler(req, res) {
             url: env.UPSTASH_REDIS_REST_URL,
             token: env.UPSTASH_REDIS_REST_TOKEN,
           })
-        : null;
+        : env.PATHGO_MEMORY_STORE === "true" && !env.VERCEL
+          ? memoryStore()
+          : null;
     const service = createService({
       store,
       enabled: env.PILOT_ENABLED === "true",

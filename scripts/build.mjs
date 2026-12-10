@@ -19,12 +19,14 @@ async function emitAsset(source, content) {
   return output;
 }
 
-for (const { src } of Object.values(MENU_PHOTOS)) await emitAsset(src);
+for (const src of new Set(Object.values(MENU_PHOTOS).map((p) => p.src))) await emitAsset(src);
 let domainSource = await readFile("frontend/domain.js", "utf8");
 for (const [source, output] of assets) domainSource = domainSource.replaceAll(`"${source}"`, `"${output}"`);
 const domain = await emitAsset("domain.js", domainSource);
+const campusMap = await emitAsset("campus-map.js");
 const app = (await readFile("frontend/app.js", "utf8"))
-  .replace('"./domain.js"', `"./${basename(domain)}"`);
+  .replace('"./domain.js"', `"./${basename(domain)}"`)
+  .replace('"./campus-map.js"', `"./${basename(campusMap)}"`);
 await emitAsset("app.js", app);
 await emitAsset("styles.css");
 await emitAsset("assets/icon.svg");

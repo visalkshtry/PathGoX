@@ -1,51 +1,22 @@
 export const DINING_URL =
   "https://www.uwgb.edu/dining/green-bay/uwgb-dining-app/";
+// Robot deliveries run on one approved route only: Phoenix Club (University Union)
+// to the front entrance of Keith A. Pamperin Hall.
 export const LOCATIONS = [
   {
-    id: "union",
-    name: "University Union",
-    detail: "Main entrance · proposed handoff",
-  },
-  {
-    id: "library",
-    name: "Cofrin Library",
-    detail: "Main entrance · proposed handoff",
-  },
-  {
-    id: "housing",
-    name: "Housing Community Center",
-    detail: "Main entrance · proposed handoff",
-  },
-  {
-    id: "kress",
-    name: "Kress Events Center",
-    detail: "Main entrance · proposed handoff",
-  },
-  {
-    id: "mac",
-    name: "Mary Ann Cofrin Hall",
-    detail: "Main entrance · proposed handoff",
+    id: "pamperin",
+    name: "Keith A. Pamperin Hall",
+    detail: "Front entrance · robot handoff",
   },
 ];
 export const PICKUP_LOCATIONS = [
-  { id: "phoenix-club", name: "Phoenix Club" },
-  { id: "social-house", name: "Social House" },
-  { id: "einstein-bros-bagels", name: "Einstein Bros. Bagels" },
-  { id: "char-and-co", name: "Char & Co." },
-  { id: "sushi-do", name: "Sushi DO" },
-  { id: "garden-cafe", name: "Garden Café" },
-  { id: "wood-hall-market", name: "Wood Hall Market" },
-  ...LOCATIONS,
+  { id: "phoenix-club", name: "Phoenix Club (University Union)" },
 ];
 export const MENU = [
   // Transcribed from the supplied Phoenix Club screenshots (IMG_9238–IMG_9244).
   // null means the screenshot did not show a price, rather than a free item.
-  {
-    id: "pc-combo-meals",
-    name: "PC Combo Meals",
-    category: "Combo Meals",
-    price: null,
-  },
+  // Only items with a real photo are listed (PC Combo Meals, Tailgate Trio, Starry, Bubblr Orange
+  // Dream and the Campus Cupboard donation are left out until they have one).
   {
     id: "walking-tacos",
     name: "Walking Tacos",
@@ -69,12 +40,6 @@ export const MENU = [
     name: "Mac N Cheese",
     category: "Eats",
     price: 4.5,
-  },
-  {
-    id: "tailgate-trio",
-    name: "Tailgate Trio",
-    category: "Eats",
-    price: 3,
   },
   {
     id: "mini-corn-dogs",
@@ -251,12 +216,6 @@ export const MENU = [
     price: 1.5,
   },
   {
-    id: "starry",
-    name: "Starry",
-    category: "Drinks",
-    price: 1.5,
-  },
-  {
     id: "diet-mountain-dew",
     name: "Diet Mountain Dew",
     category: "Drinks",
@@ -265,12 +224,6 @@ export const MENU = [
   {
     id: "bubblr-cranberry-grapefruit",
     name: "Bubblr Cranberry Grapefruit",
-    category: "Drinks",
-    price: 2.75,
-  },
-  {
-    id: "bubblr-orange-dream",
-    name: "Bubblr Orange Dream",
     category: "Drinks",
     price: 2.75,
   },
@@ -286,21 +239,49 @@ export const MENU = [
     category: "Drinks",
     price: 2.5,
   },
-  {
-    id: "no-drink-campus-cupboard",
-    name: "No Drink-Donate to Campus Cupboard",
-    category: "Drinks",
-    price: null,
-  },
 ];
 export const isPricedItem = (item) =>
   Number.isFinite(item?.price) && item.price >= 0;
+// One photo per menu item: Wikimedia Commons (free licences) or a product image supplied by
+// the PathGo team (no source link). Credits are shown in the footer.
 export const MENU_PHOTOS = {
-  Eats: { src: "assets/menu-eats.webp", alt: "Illustrative Eats category food photo" },
-  Pizza: { src: "assets/menu-pizza.webp", alt: "Illustrative Pizza category food photo" },
-  Sweets: { src: "assets/menu-sweets.webp", alt: "Illustrative Sweets category food photo" },
-  Snacks: { src: "assets/menu-snacks.webp", alt: "Illustrative Snacks category food photo" },
-  Drinks: { src: "assets/menu-drinks.webp", alt: "Illustrative Drinks category beverage photo" },
+  "walking-tacos": { src: "assets/menu/walking-tacos-team.webp", alt: "Walking taco: Nacho Cheese Doritos bag filled with taco meat, lettuce and tomato", credit: "Photo supplied by the PathGo team" },
+  "pull-apart-cinnamon-roll": { src: "assets/menu/pull-apart-cinnamon-roll-0.webp", alt: "Cinnamon pull-apart bread in a loaf pan", credit: "Neil Conway from Oakland, USA · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Cinnamon_Pull-Apart_Bread_(5795920810).jpg" },
+  "chicken-wings": { src: "assets/menu/chicken-wings-5.webp", alt: "Bowl of saucy buffalo chicken wings", credit: "stef yau · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Homemade_buffalo_wings.jpg" },
+  "mac-n-cheese": { src: "assets/menu/mac-n-cheese-0.webp", alt: "Bowl of macaroni and cheese", credit: "Stuart Spivack from Cleveland, Ohio, USA · CC BY-SA 2.0", source: "https://commons.wikimedia.org/wiki/File:Flickr_stuart_spivack_173603796--Macaroni_and_cheese.jpg" },
+  "mini-corn-dogs": { src: "assets/menu/mini-corn-dogs-1.webp", alt: "Mini corn dogs with dipping sauces", credit: "Missvain · CC BY 4.0", source: "https://commons.wikimedia.org/wiki/File:Super_Bowl_LVII_party_-_February_2023_-_Sarah_Stierch_06.jpg" },
+  "mozzarella-egg-rolls": { src: "assets/menu/mozzarella-egg-rolls-1.webp", alt: "Plate of golden fried egg rolls", credit: "HungryHuy · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Plate_of_fried_egg_rolls_and_green_lettuce.jpg" },
+  "cheese-half": { src: "assets/menu/cheese2-0.webp", alt: "Slice of cheese pizza", credit: "Missvain · CC0", source: "https://commons.wikimedia.org/wiki/File:Acre_Pizza_-_October_2024_-_Sarah_Stierch.jpg" },
+  "cheese-whole": { src: "assets/menu/cheese2-0.webp", alt: "Slice of cheese pizza", credit: "Missvain · CC0", source: "https://commons.wikimedia.org/wiki/File:Acre_Pizza_-_October_2024_-_Sarah_Stierch.jpg" },
+  "phoenix-stix": { src: "assets/menu/phoenix-stix-5.webp", alt: "Breadsticks with cheese and marinara dips", credit: "Missvain · CC BY 4.0", source: "https://commons.wikimedia.org/wiki/File:Noble_Roman%27s_Craft_Pizza_%26_Pub,_Greenwood_-_June_2022_-_Sarah_Stierch_07.jpg" },
+  "pepperoni-half": { src: "assets/menu/pepperoni-pizza-4.webp", alt: "Pepperoni pizza", credit: "BullDawg2021 · CC BY 4.0", source: "https://commons.wikimedia.org/wiki/File:Pepperoni_Pizza_from_Fellini%E2%80%99s_Pizza.jpg" },
+  "pepperoni-whole": { src: "assets/menu/pepperoni-pizza-4.webp", alt: "Pepperoni pizza", credit: "BullDawg2021 · CC BY 4.0", source: "https://commons.wikimedia.org/wiki/File:Pepperoni_Pizza_from_Fellini%E2%80%99s_Pizza.jpg" },
+  "sausage-half": { src: "assets/menu/sausage-pizza-3.webp", alt: "Sausage pizza", credit: "Willis Lam · CC BY-SA 2.0", source: "https://commons.wikimedia.org/wiki/File:Blaze_Pizza_Sausage_Pizza_(23790276778).jpg" },
+  "sausage-whole": { src: "assets/menu/sausage-pizza-3.webp", alt: "Sausage pizza", credit: "Willis Lam · CC BY-SA 2.0", source: "https://commons.wikimedia.org/wiki/File:Blaze_Pizza_Sausage_Pizza_(23790276778).jpg" },
+  "three-cookies": { src: "assets/menu/cookies-3.webp", alt: "Chocolate chip cookies", credit: "Mshuang2 · CC0", source: "https://commons.wikimedia.org/wiki/File:Chocolate_chip_cookies_on_cutting_board.jpg" },
+  "cookie-single": { src: "assets/menu/cookies-1.webp", alt: "A single chocolate chip cookie", credit: "Evan-Amos · Public domain", source: "https://commons.wikimedia.org/wiki/File:Choc-Chip-Cookie.jpg" },
+  "peanut-butter-bar": { src: "assets/menu/peanut-butter-bar-0.webp", alt: "Chocolate-topped peanut butter bar", credit: "Neil Conway from Oakland, USA · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Peanut_Butter_Bars_(5003008016).jpg" },
+  "fruit-cup": { src: "assets/menu/fruit-cup-2.webp", alt: "Cup of mixed fresh fruit", credit: "Akashdoley13 · CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Fruit_salad_in_tezpur_university.jpg" },
+  "nachos": { src: "assets/menu/nachos-2.webp", alt: "Tortilla chips with melted cheese and jalapeños", credit: "chee.hong from Kuala Lumpur, Malaysia · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Nachos-cheese_(cropped).jpg" },
+  "cheetos": { src: "assets/menu/cheetos-4.webp", alt: "Crunchy Cheetos", credit: "Jeff Eaton · CC BY-SA 2.0", source: "https://commons.wikimedia.org/wiki/File:Cheetos_(5584983545).jpg" },
+  "lays-original": { src: "assets/menu/lays-1.webp", alt: "Classic salted potato chips", credit: "Famartin · CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:2020-07-22_11_14_59_A_sample_of_Lay%27s_Classic_Potato_Chips_in_the_Dulles_section_of_Sterling,_Loudoun_County,_Virginia.jpg" },
+  "cool-ranch-doritos": { src: "assets/menu/cool-ranch-doritos.webp", alt: "Bag of Cool Ranch Doritos tortilla chips", credit: "Product image: Doritos" },
+  "nacho-cheese-doritos": { src: "assets/menu/nacho-doritos-0.webp", alt: "Nacho Cheese Doritos", credit: "Larry D. Moore · CC BY 4.0", source: "https://commons.wikimedia.org/wiki/File:Nacho_Cheese_Flavor_Doritos_Ready_to_Party.jpg" },
+  "bubblr-blood-orange-mango": { src: "assets/menu/bubblr-blood-orange-mango.webp", alt: "Can of Bubbl'r Blood Orange Mango Mingl'r sparkling water", credit: "Product image: Bubbl'r" },
+  "bubblr-triple-berry-breeze": { src: "assets/menu/bubblr-triple-berry-breeze.webp", alt: "Can of Bubbl'r Triple Berry Breez'r sparkling water", credit: "Product image: Bubbl'r" },
+  "bubblr-cranberry-grapefruit": { src: "assets/menu/bubblr-cranberry.webp", alt: "Can of Bubbl'r Cranberry Lemon Lime Splash'r sparkling water", credit: "Product image: Bubbl'r" },
+  "bottled-water": { src: "assets/menu/water2-4.webp", alt: "Bottle of water", credit: "Kykywinks · CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Plastic_Water_Bottle.jpg" },
+  "gatorade-cool-blue": { src: "assets/menu/gatorade-blue-4.webp", alt: "Cool Blue Gatorade bottles", credit: "Mike Mozart from Funny YouTube, USA · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Cool_Blue_Gatorade_(14762309810).jpg" },
+  "gatorade-fruit-punch": { src: "assets/menu/gatorade-red-5.webp", alt: "Fruit Punch Gatorade bottle", credit: "JeffBedford · CC BY-SA 2.0", source: "https://commons.wikimedia.org/wiki/File:Gatorade_G_Series_(5384370989)_(Fruit_Punch_Gatorade).jpg" },
+  "gatorade-glacier-cherry": { src: "assets/menu/glacier-4.webp", alt: "Gatorade bottles", credit: "Mike Mozart from Funny YouTube, USA · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Gatorade_(13555950703).jpg" },
+  "cherry-pepsi": { src: "assets/menu/cherry-pepsi-1.webp", alt: "Bottle of Pepsi Wild Cherry", credit: "Bri · CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:Cherry_Pepsi.jpg" },
+  "diet-pepsi": { src: "assets/menu/diet-pepsi-3.webp", alt: "Can of Diet Pepsi", credit: "Bradley Gordon · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:An_opened_can_of_diet_pepsi_sitting_on_a_table.jpg" },
+  "pepsi": { src: "assets/menu/pepsi4-0.webp", alt: "Can of Pepsi", credit: "Michael Thomas · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Pepsi_Can.jpg" },
+  "doc": { src: "assets/menu/doc-3.webp", alt: "Can of Dr Pepper", credit: "DYVER · CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Dr_Pepper_Dose_2024.jpg" },
+  "mountain-dew": { src: "assets/menu/mtn-dew-5.webp", alt: "Cans of Mountain Dew", credit: "Jeramey Jannene from Milwaukee, WI, United States of America · CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Mountain_Dew_(22104880).jpg" },
+  "diet-mountain-dew": { src: "assets/menu/diet-dew-1.webp", alt: "Can of Diet Mountain Dew", credit: "Thanksolotl · CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Diet_Mtn_Dew.jpg" },
+  "mug-root-beer": { src: "assets/menu/mug-3.webp", alt: "Root beer in a glass mug", credit: "Markmark28 · CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Root_beer_in_glass_mug.jpg" },
+  "hot-chocolate": { src: "assets/menu/hot-chocolate-4.webp", alt: "Cup of hot chocolate", credit: "Unknown author · CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:Hot_chocolate_p1150797.jpg" },
 };
 export const STAGES = [
   "requested",
@@ -324,7 +305,7 @@ export const money = (() => {
   return (n) => fmt.format(n);
 })();
 export const locationName = (id) =>
-  PICKUP_LOCATIONS.find((l) => l.id === id)?.name || "Unknown location";
+  [...PICKUP_LOCATIONS, ...LOCATIONS].find((l) => l.id === id)?.name || "Unknown location";
 export function validateRequest(input, { live = false } = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new Error("Invalid delivery request.");
@@ -381,4 +362,27 @@ export function canTransition(from, to, { customer = false } = {}) {
     return ["requested", "accepted"].includes(from) && to === "cancelled";
   if (to === "cancelled") return !["delivered", "cancelled"].includes(from);
   return STAGES.indexOf(from) >= 0 && STAGES[STAGES.indexOf(from) + 1] === to;
+}
+
+// Live robot position on an order, reported by the robot gateway while the delivery is moving.
+export const LIVE_STATUSES = ["picked_up", "en_route", "arrived"];
+const CAMPUS_BOUNDS = { minLat: 44.52, maxLat: 44.545, minLon: -87.935, maxLon: -87.905 };
+export function validateLocation(input) {
+  const num = (v, min, max, label) => {
+    if (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max)
+      throw new Error(`Invalid robot ${label}.`);
+    return v;
+  };
+  if (!input || typeof input !== "object") throw new Error("Invalid robot location.");
+  const b = CAMPUS_BOUNDS;
+  const location = {
+    lat: num(input.lat, b.minLat, b.maxLat, "latitude"),
+    lon: num(input.lon, b.minLon, b.maxLon, "longitude"),
+  };
+  if (input.heading !== undefined) location.heading = num(input.heading, 0, 360, "heading");
+  if (input.remainingMeters !== undefined)
+    location.remainingMeters = Math.round(num(input.remainingMeters, 0, 5000, "distance"));
+  if (input.etaSeconds !== undefined)
+    location.etaSeconds = Math.round(num(input.etaSeconds, 0, 7200, "ETA"));
+  return location;
 }
