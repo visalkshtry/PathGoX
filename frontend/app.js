@@ -584,9 +584,8 @@ function robotSummary(order) {
 }
 
 // Without live GPS the robot's position and arrival time are estimated from the order's status
-// and when it left Phoenix Club, at the robot's usual walking pace on the sidewalks.
-const ROBOT_SPEED = 0.32; // m/s, as the PathGoX robot drives the campus route
-const TRIP_SECONDS = ROUTE_METERS / ROBOT_SPEED;
+// and when it left Phoenix Club, using the robot's 2-minute trip on the campus route.
+const TRIP_SECONDS = 120;
 const tripMinutes = () => Math.max(1, Math.round(TRIP_SECONDS / 60));
 
 function journey(order) {
