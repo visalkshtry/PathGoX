@@ -586,19 +586,29 @@ function robotSummary(order) {
 // Without live GPS the robot's position and arrival time are estimated from the order's status
 // and when it left Phoenix Club, using the robot's 2-minute trip on the campus route.
 const TRIP_SECONDS = 120;
+const ROBOT_ICON = "assets/robot.svg"; // the PathGo robot, shown at its position on the map
 const tripMinutes = () => Math.max(1, Math.round(TRIP_SECONDS / 60));
+
+// The headline figure on the tracking card: time left once moving, otherwise the trip time.
+function etaFigure(status, secondsLeft) {
+  if (status === "arrived") return { value: "Here", unit: "at the drop-off" };
+  if (status === "delivered") return { value: "Delivered", unit: "" };
+  if (status === "cancelled") return { value: "Cancelled", unit: "" };
+  if (Number.isFinite(secondsLeft)) return secondsLeft < 60 ? { value: "<1 min", unit: "away" } : { value: `${Math.round(secondsLeft / 60)} min`, unit: "away" };
+  return { value: `${tripMinutes()} min`, unit: "trip" };
+}
 
 function journey(order) {
   const live = liveRobot(order);
-  if (live) return { robot: live, summary: robotSummary(order), age: robotAge(live), live: true };
+  if (live) return { robot: live, summary: robotSummary(order), age: robotAge(live), live: true, eta: etaFigure(order.status, live.etaSeconds) };
   const leftAt = Date.parse(order.events?.find((e) => e.status === "en_route")?.at || "");
   switch (order.status) {
     case "requested":
-      return { robot: null, summary: `Waiting for the team to confirm · about ${tripMinutes()} min trip once the robot leaves Phoenix Club`, age: "Estimate" };
+      return { robot: null, summary: `Waiting for the team to confirm · about ${tripMinutes()} min trip once the robot leaves Phoenix Club`, age: "Estimate", eta: etaFigure("requested") };
     case "accepted":
-      return { robot: { progress: 0 }, summary: `Confirmed · the robot collects your order at Phoenix Club, then about ${tripMinutes()} min to you`, age: "Estimate" };
+      return { robot: { progress: 0 }, summary: `Confirmed · the robot collects your order at Phoenix Club, then about ${tripMinutes()} min to you`, age: "Estimate", eta: etaFigure("accepted") };
     case "picked_up":
-      return { robot: { progress: 0 }, summary: `Picked up · leaving Phoenix Club · about ${tripMinutes()} min to go`, age: "Estimate" };
+      return { robot: { progress: 0 }, summary: `Picked up · leaving Phoenix Club · about ${tripMinutes()} min to go`, age: "Estimate", eta: etaFigure("picked_up") };
     case "en_route": {
       const elapsed = Number.isFinite(leftAt) ? Math.max(0, (Date.now() - leftAt) / 1000) : 0;
       const progress = Math.min(0.95, elapsed / TRIP_SECONDS);
@@ -608,21 +618,22 @@ function journey(order) {
         robot: { progress },
         summary: left < 60 ? `Almost there · ${meters} m to go` : `About ${Math.round(left / 60)} min away · ${meters} m to go`,
         age: "Estimated from departure time",
+        eta: etaFigure("en_route", left),
       };
     }
     case "arrived":
-      return { robot: { progress: 1 }, summary: "The robot is at Keith A. Pamperin Hall.", age: "" };
+      return { robot: { progress: 1 }, summary: "The robot is at Keith A. Pamperin Hall.", age: "", eta: etaFigure("arrived") };
     case "delivered":
-      return { robot: { progress: 1 }, summary: "Delivered. Enjoy!", age: "" };
+      return { robot: { progress: 1 }, summary: "Delivered. Enjoy!", age: "", eta: etaFigure("delivered") };
     default:
-      return { robot: null, summary: "", age: "" };
+      return { robot: null, summary: "", age: "", eta: etaFigure(order.status) };
   }
 }
 
 // Homepage route card: the campus map with the robot's route and typical trip time.
 const routeMap = $("#routeMap");
 if (routeMap) {
-  routeMap.innerHTML = campusMapSvg(null);
+  routeMap.innerHTML = campusMapSvg({ progress: 0 }, { robotIcon: ROBOT_ICON });
   $("#routeFacts").textContent = `${Math.round(ROUTE_METERS)} m on paved sidewalks · about ${tripMinutes()} min by robot`;
 }
 
@@ -678,11 +689,32 @@ $("#refreshOrders").addEventListener("click", () =>
 );
 
 // ── Tracking ───────────────────────────────────────────────────────────────
+const ICONS = {
+  meal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1-3.5 3.6-3.5 7 0 2.2 1.4 3.5 3.5 3.5"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="i-fill" cx="12" cy="12" r="10"/><path class="i-hand" d="M12 6.5V12l3.5 2"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-fill" d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7z"/><circle class="i-dot" cx="12" cy="9" r="2.6"/></svg>',
+  stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="i-fill" cx="12" cy="12" r="10"/><rect class="i-dot" x="8.5" y="8.5" width="7" height="7" rx="1"/></svg>',
+};
+
+// Ride-app style trip view: full-width map, with a card over its lower edge that leads with
+// the ETA, then the trip total and the two stops.
+function tripCard(order) {
+  const cancelled = order.status === "cancelled";
+  const j = cancelled ? { robot: null, summary: "", age: "", eta: etaFigure("cancelled") } : journey(order);
+  const items = order.items?.length ? `<p class="order-items">${escapeHtml(order.items.map((i) => `${i.qty}× ${menuById.get(i.id)?.name || i.id}`).join(", "))}</p>` : "";
+  return `<div class="trip${cancelled ? " trip--cancelled" : ""}">${
+    cancelled ? "" : `<div class="trip__map tracking-live">${campusMapSvg(j.robot, { fill: true, robotIcon: ROBOT_ICON })}${j.age ? `<span class="trip__flag${j.live ? " trip__flag--live" : ""}">${j.live ? "Live" : "Estimate"}</span>` : ""}</div>`
+  }<div class="trip__card"><span class="trip__badge"><span class="trip__badge-icon">${ICONS.meal}</span><span>Robot delivery</span></span><p class="trip__eta"><strong>${escapeHtml(j.eta.value)}</strong>${j.eta.unit ? ` <span>${escapeHtml(j.eta.unit)}</span>` : ""}</p>${
+    j.summary ? `<p class="tracking-eta">${escapeHtml(j.summary.replace(/^(About \d+ min away|Less than a minute away) · /, ""))}${j.age ? `<small>${escapeHtml(j.age)}</small>` : ""}</p>` : ""
+  }<p class="trip__row">${ICONS.clock}<span>${tripMinutes()} min (${Math.round(ROUTE_METERS)} m) total</span></p><ol class="trip__stops"><li>${ICONS.pin}<span>${escapeHtml(locationName(order.pickup))}</span></li><li>${ICONS.stop}<span>${escapeHtml(locationName(order.destination))}</span></li></ol>${items}</div></div>`;
+}
+
 function renderTracking(order) {
   const at = STAGES.indexOf(order.status);
   trackTitle.textContent = LABELS[order.status];
   trackingContent.innerHTML =
-    `<p class="order-id">${mode === "pilot" ? "SUPERVISED PILOT" : "SIMULATED DELIVERY"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())}</p><div class="tracking-route"><div><small>PICKUP</small><strong>${escapeHtml(locationName(order.pickup))}</strong></div><span>→</span><div><small>HANDOFF</small><strong>${escapeHtml(locationName(order.destination))}</strong></div></div>${order.status === "cancelled" ? "" : (() => { const j = journey(order); return `<div class="tracking-live">${campusMapSvg(j.robot)}<p class="tracking-eta"><strong>${escapeHtml(j.summary)}</strong><small>${escapeHtml(j.age)}</small></p></div>`; })()}${order.items?.length ? `<p class="order-items">${escapeHtml(order.items.map((i) => `${i.qty}× ${menuById.get(i.id)?.name || i.id}`).join(", "))}</p>` : ""}<p class="fine">${mode === "pilot" ? (liveRobot(order) ? "Live position from the PathGoX delivery robot (campus simulation). The team still supervises every delivery." : "Status is updated by the team. Until the robot shares live GPS, its position and arrival time are estimates.") : "Advance this simulation manually to explore the full journey. No real robot is moving."}</p>${
+    tripCard(order) +
+    `<p class="order-id">${mode === "pilot" ? "SUPERVISED PILOT" : "SIMULATED DELIVERY"} · ${escapeHtml(order.id.slice(0, 8).toUpperCase())}</p><p class="fine">${mode === "pilot" ? (liveRobot(order) ? "Live position from the PathGoX delivery robot (campus simulation). The team still supervises every delivery." : "Status is updated by the team. Until the robot shares live GPS, its position and arrival time are estimates.") : "Advance this simulation manually to explore the full journey. No real robot is moving."}</p>${
       order.status === "cancelled"
         ? '<div class="notice">This delivery request was cancelled.</div>'
         : `<ol class="timeline">${STAGES.map((s, i) => {

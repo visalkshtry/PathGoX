@@ -24,13 +24,15 @@ let domainSource = await readFile("frontend/domain.js", "utf8");
 for (const [source, output] of assets) domainSource = domainSource.replaceAll(`"${source}"`, `"${output}"`);
 const domain = await emitAsset("domain.js", domainSource);
 const campusMap = await emitAsset("campus-map.js");
-const app = (await readFile("frontend/app.js", "utf8"))
+await emitAsset("assets/robot.svg");
+let appSource = await readFile("frontend/app.js", "utf8");
+for (const [source, output] of assets) appSource = appSource.replaceAll(`"${source}"`, `"${output}"`);
+const app = appSource
   .replace('"./domain.js"', `"./${basename(domain)}"`)
   .replace('"./campus-map.js"', `"./${basename(campusMap)}"`);
 await emitAsset("app.js", app);
 await emitAsset("styles.css");
 await emitAsset("assets/icon.svg");
-await emitAsset("assets/robot.svg");
 await emitAsset("assets/apple-touch-icon.png");
 
 let html = await readFile("frontend/main.html", "utf8");

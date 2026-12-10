@@ -1927,3 +1927,138 @@ p.sample-note {
     max-height: 300px;
   }
 }
+
+/* Trip view (tracking): full-width map with a card over its lower edge, ride-app style. */
+.trip { margin: 0 0 18px; }
+.trip__map {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 114 / 136;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 0;
+  background: #dfe8d6;
+}
+.trip__map .tracking-map { width: 100%; height: 100%; max-height: none; }
+.trip__flag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #ffffffe6;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px #12302622;
+}
+.trip__flag--live { color: #b42318; }
+.trip__flag--live::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #e5484d;
+  vertical-align: 1px;
+}
+.trip__card {
+  position: relative;
+  z-index: 1;
+  margin: -64px 14px 0;
+  padding: 22px 22px 18px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 10px 32px #1230262e, 0 1px 3px #12302614;
+  text-align: center;
+}
+.trip--cancelled .trip__card { margin-top: 0; }
+.trip__badge {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--green);
+  color: #fff;
+  font-weight: 600;
+  font-size: 15px;
+}
+.trip__badge > span { display: inline-flex; align-items: center; padding: 8px 16px 8px 12px; }
+.trip__badge-icon { background: #2e7d4f; padding: 8px 10px 8px 14px !important; }
+.trip__badge svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.trip__eta { margin: 16px 0 4px; line-height: 1; color: #111; }
+.trip__eta strong { font-size: 52px; font-weight: 700; letter-spacing: -1.5px; }
+.trip__eta span { font-size: 18px; color: var(--muted); font-weight: 500; }
+.trip__card .tracking-eta {
+  display: block;
+  margin: 8px 0 0;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.trip__card .tracking-eta small { display: block; margin-top: 2px; font-size: 12px; }
+.trip__row,
+.trip__stops li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  text-align: left;
+  color: #111;
+  font-size: 17px;
+  font-weight: 500;
+}
+.trip__row {
+  margin-top: 18px;
+  padding: 16px 0;
+  border-top: 1px solid #eceee8;
+  border-bottom: 1px solid #eceee8;
+}
+.trip__row svg,
+.trip__stops svg { flex: none; width: 22px; height: 22px; }
+.trip .i-fill { fill: #111; }
+.trip .i-hand { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.trip .i-dot { fill: #fff; }
+.trip__stops {
+  list-style: none;
+  margin: 0;
+  padding: 16px 0 2px;
+  display: grid;
+  gap: 22px;
+}
+.trip__stops li { position: relative; }
+.trip__stops li:first-child::after {
+  content: "";
+  position: absolute;
+  left: 10.5px;
+  top: 25px;
+  height: 18px;
+  width: 1.5px;
+  background: #111;
+}
+.trip__card .order-items { margin: 14px 0 0; text-align: left; color: var(--muted); font-size: 14px; }
+.map-robot-spot { fill: #164c3b; stroke: #fff; stroke-width: 0.6; }
+.tracking-map .map-robot-halo { fill: #16a34a; }
+.map-robot-icon { filter: drop-shadow(0 0.6px 0.8px #12302655); }
+@media (min-width: 761px) {
+  /* Wider screens: map and card side by side so both fit without scrolling. */
+  #trackDialog { width: min(880px, calc(100% - 28px)); }
+  #trackDialog .trip { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+  #trackDialog .trip--cancelled { grid-template-columns: minmax(0, 1fr); }
+  #trackDialog .trip__map { max-height: 64dvh; }
+  #trackDialog .trip__card { margin: 0; }
+}
+@media (max-width: 760px) {
+  /* Map edge to edge under the sheet header, like a ride app. */
+  #trackDialog .trip { margin-top: -18px; }
+  #trackDialog .trip__map {
+    margin: 0 calc(-1 * var(--dialog-padding-inline));
+    border-radius: 0;
+  }
+  #trackDialog .trip__card { margin: -72px 0 0; padding: 20px 18px 16px; }
+  .trip__eta strong { font-size: 46px; }
+  .trip__row, .trip__stops li { font-size: 16px; }
+}

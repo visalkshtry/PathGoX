@@ -55,7 +55,10 @@ export function pointAlongRoute(progress) {
 
 // SVG markup for the route map. `robot` is the order's last reported location ({lat, lon}),
 // an estimated position ({progress: 0..1} along the route), or null for the route only.
-export function campusMapSvg(robot) {
+// `fill` crops the map to fill its frame, keeping the bottom (Phoenix Club) and trimming the empty
+// top; a frame of about 114:136 keeps both stops and the robot in view.
+// `robotIcon` is the URL of the PathGo robot picture, drawn upright with its wheels on the spot.
+export function campusMapSvg(robot, { fill = false, robotIcon = "" } = {}) {
   const m = CAMPUS_MAP;
   const [vx, vy, vw, vh] = m.viewBox;
   const live = robot && Number.isFinite(robot.lat) && Number.isFinite(robot.lon);
@@ -68,7 +71,7 @@ export function campusMapSvg(robot) {
       ]
     : [`<path class="map-route" d="${m.route}"/>`];
   const parts = [
-    `<svg class="tracking-map" viewBox="${vx} ${vy} ${vw} ${vh}" role="img" aria-label="Campus map with the robot's route${live ? " and live position" : estimated ? " and estimated position" : ""}">`,
+    `<svg class="tracking-map" viewBox="${vx} ${vy} ${vw} ${vh}"${fill ? ' preserveAspectRatio="xMidYMax slice"' : ""} role="img" aria-label="Campus map with the robot's route${live ? " and live position" : estimated ? " and estimated position" : ""}">`,
     `<rect class="map-ground" x="${vx}" y="${vy}" width="${vw}" height="${vh}"/>`,
     ...m.roads.map((r) => `<path class="map-road" d="${r.d}" stroke-width="${r.width}"/>`),
     ...m.walks.map((w) => `<path class="map-walk" d="${w.d}" stroke-width="${w.width}"/>`),
@@ -83,7 +86,9 @@ export function campusMapSvg(robot) {
     parts.push(
       `<g class="map-robot${estimated ? " map-robot--estimated" : ""}" transform="translate(${n(snap.x)} ${n(snap.y)})">`,
       `<circle class="map-robot-halo" r="6"/>`,
-      `<g transform="rotate(${n(snap.heading)})"><circle class="map-robot-body" r="2.4"/><path class="map-robot-arrow" d="M0 -4.6L1.9 -1.2L-1.9 -1.2Z"/></g>`,
+      robotIcon
+        ? `<circle class="map-robot-spot" r="1.4"/><image class="map-robot-icon" href="${robotIcon}" x="-12" y="-15.4" width="24" height="16.2"/>`
+        : `<g transform="rotate(${n(snap.heading)})"><circle class="map-robot-body" r="2.4"/><path class="map-robot-arrow" d="M0 -4.6L1.9 -1.2L-1.9 -1.2Z"/></g>`,
       `</g>`,
     );
   }
