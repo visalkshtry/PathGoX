@@ -832,7 +832,7 @@ dialog h2 span {
   border-radius: 5px;
   background: #edf3e1;
   color: #537038;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 650;
   letter-spacing: 0.8px;
 }
@@ -1836,4 +1836,37 @@ form textarea:focus {
 }
 .credits-list a {
   color: inherit;
+}
+
+/* Menu note now sits under the result count (outside the chip row). */
+p.sample-note {
+  margin: -8px 0 16px;
+}
+
+/* Phones: keep the category chips pinned under the top bar while the menu scrolls,
+   trim the repeated venue name on cards, and keep tags readable. */
+@media (max-width: 760px) {
+  .browse-toolbar {
+    position: sticky;
+    top: var(--topbar-h, 108px);
+    z-index: 20;
+    margin: 0 calc(-1 * var(--page-gutter)) 12px;
+    padding: 8px var(--page-gutter) 4px;
+    background: var(--bg);
+    border-bottom: 1px solid transparent;
+  }
+  #storeGrid {
+    /* Land just under the pinned chips (~70 px). The page already pads scroll targets by
+       124 px + the safe area (see html scroll-padding-top above), so only add the rest. */
+    scroll-margin-top: calc(var(--topbar-h, 108px) + 78px - 124px - env(safe-area-inset-top, 0px));
+  }
+  .card__venue {
+    display: none;
+  }
+  .card__tag {
+    font-size: 12px;
+  }
+  p.sample-note {
+    margin: -8px 0 14px;
+  }
 }

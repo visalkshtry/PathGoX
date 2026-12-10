@@ -26,14 +26,14 @@ test("production assets resolve and module URLs change together when the menu ch
           const path = el.getAttribute("src") ?? el.getAttribute("href");
           if (/^(https?:|#)/.test(path)) continue;
           await access(join(root, path));
-          if (path !== "manifest.webmanifest") assert.match(path, /^assets\/[\w-]+\.[a-f0-9]{12}\.(js|css|svg)$/);
+          if (path !== "manifest.webmanifest") assert.match(path, /^assets\/[\w-]+\.[a-f0-9]{12}\.(js|css|svg|png)$/);
         }
         const app = dom.window.document.querySelector('script[type="module"]').getAttribute("src");
         const source = await readFile(join(root, app), "utf8");
         const domain = source.match(/from\s+"(\.\/domain\.[a-f0-9]{12}\.js)"/)[1];
         let expectedDomain = await readFile(join(cwd, "frontend/domain.js"), "utf8");
         const files = await readdir(join(root, "assets"));
-        for (const { src } of Object.values(MENU_PHOTOS)) {
+        for (const src of new Set(Object.values(MENU_PHOTOS).flatMap((p) => [p.src, p.thumb]))) {
           const photo = files.find((file) => file.startsWith(basename(src, ".webp") + ".") && file.endsWith(".webp"));
           assert(photo, `Missing built photo: ${src}`);
           assert.deepEqual(
@@ -72,6 +72,7 @@ test("every menu photo belongs to a real menu item and carries a licence credit"
   for (const [id, photo] of Object.entries(MENU_PHOTOS)) {
     assert.ok(ids.has(id), `photo for unknown item ${id}`);
     assert.match(photo.src, /^assets\/menu\/.+\.webp$/);
+    assert.equal(photo.thumb, photo.src.replace(/\.webp$/, "-sm.webp"), id);
     assert.ok(photo.alt && photo.credit, id);
     if (photo.source) assert.ok(photo.source.startsWith("https://commons.wikimedia.org/"), id);
   }

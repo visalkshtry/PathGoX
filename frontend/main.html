@@ -19,6 +19,7 @@
     <title>PathGo — A little help getting there.</title>
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="modulepreload" href="domain.js" />
     <link rel="modulepreload" href="app.js" />
@@ -199,7 +200,6 @@
                 Drinks
               </button>
             </div>
-            <span class="sample-note">Illustrative item photos · prices from supplied Phoenix Club menu</span>
           </div>
           <div class="menu-controls">
             <button id="budgetFilter" class="filter-toggle" type="button" aria-pressed="false">$5 and under</button>
@@ -213,6 +213,7 @@
             </label>
           </div>
           <p id="menuResults" class="menu-results" role="status" aria-live="polite" aria-atomic="true"></p>
+          <p class="sample-note">Illustrative item photos · prices from supplied Phoenix Club menu</p>
           <div id="storeGrid" class="grid"></div>
           <div id="emptyState" class="empty" hidden>
             <p>No items match these filters. Try a different search or reset your filters.</p>

@@ -231,7 +231,7 @@ function renderStores(list) {
     .map(
       (s) => {
         const photo = isPricedItem(s) ? MENU_PHOTOS[s.id] : null;
-        return `<article class="card${photo ? "" : " card--text"}">${photo ? `<div class="card__img"><img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" width="720" height="480" loading="lazy" decoding="async"></div><span class="card__quantity" data-cart-qty="${s.id}" hidden></span>` : ""}<div class="card__body"><span class="card__tag">Phoenix Club · ${escapeHtml(s.category)}</span><h3 class="card__title">${escapeHtml(s.name)}</h3><div class="card__meta"><span>${isPricedItem(s) ? money(s.price) : "Price not listed"}</span>${isPricedItem(s) ? `<button class="add-button" data-add="${s.id}" aria-label="Add ${escapeHtml(s.name)} to demo bag">+</button>` : ""}</div></div></article>`;
+        return `<article class="card${photo ? "" : " card--text"}">${photo ? `<div class="card__img"><img src="${escapeHtml(photo.src)}" srcset="${escapeHtml(photo.thumb)} 432w, ${escapeHtml(photo.src)} 720w" sizes="(max-width: 760px) 210px, 400px" alt="${escapeHtml(photo.alt)}" width="720" height="480" loading="lazy" decoding="async"></div><span class="card__quantity" data-cart-qty="${s.id}" hidden></span>` : ""}<div class="card__body"><span class="card__tag"><span class="card__venue">Phoenix Club · </span>${escapeHtml(s.category)}</span><h3 class="card__title">${escapeHtml(s.name)}</h3><div class="card__meta"><span>${isPricedItem(s) ? money(s.price) : "Price not listed"}</span>${isPricedItem(s) ? `<button class="add-button" data-add="${s.id}" aria-label="Add ${escapeHtml(s.name)} to demo bag">+</button>` : ""}</div></div></article>`;
       },
     )
     .join("");
@@ -270,8 +270,31 @@ function setActiveCategory(category) {
 }
 
 categoryButtons.forEach((btn) =>
-  btn.addEventListener("click", () => setActiveCategory(btn.dataset.category)),
+  btn.addEventListener("click", () => {
+    setActiveCategory(btn.dataset.category);
+    // On phones the category chips stay pinned while the list scrolls. If the list has
+    // scrolled up under them, jump back to its first item so the new category is in view.
+    const grid = $("#storeGrid");
+    const toolbar = btn.closest(".browse-toolbar");
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    // Bring the tapped chip into view inside its own row (a page-level scrollIntoView here
+    // would cancel the smooth scroll below).
+    const row = btn.parentElement;
+    if (row && row.scrollWidth > row.clientWidth) row.scrollTo?.({ left: btn.offsetLeft - 16, behavior });
+    if (grid && toolbar && grid.getBoundingClientRect().top < toolbar.getBoundingClientRect().bottom) {
+      grid.scrollIntoView?.({ block: "start", behavior });
+    }
+  }),
 );
+
+// The pinned chip row sits just under the sticky top bar, whose height changes with the
+// screen width (the nav wraps on phones), so track it in a CSS variable.
+const topbarEl = document.querySelector(".topbar");
+if (topbarEl && "ResizeObserver" in window) {
+  new ResizeObserver(() =>
+    document.documentElement.style.setProperty("--topbar-h", `${Math.round(topbarEl.getBoundingClientRect().height)}px`),
+  ).observe(topbarEl);
+}
 
 searchInput.addEventListener("input", () => {
   query = searchInput.value;
@@ -341,7 +364,7 @@ function renderBag() {
         .map((i) => {
           const m = menuById.get(i.id);
           const photo = MENU_PHOTOS[m.id];
-          return `<div class="bag-row">${photo ? `<img src="${escapeHtml(photo.src)}" alt="" width="50" height="50" loading="lazy" decoding="async">` : ""}<div><h3>${escapeHtml(m.name)}</h3><p>${money(m.price * i.qty)}</p></div><div class="quantity"><button type="button" data-qty="${i.id}" data-delta="-1" aria-label="Remove one ${escapeHtml(m.name)}">−</button><span>${i.qty}</span><button type="button" data-qty="${i.id}" data-delta="1" aria-label="Add one ${escapeHtml(m.name)}"${i.qty >= 10 ? " disabled" : ""}>+</button></div></div>`;
+          return `<div class="bag-row">${photo ? `<img src="${escapeHtml(photo.thumb)}" alt="" width="50" height="50" loading="lazy" decoding="async">` : ""}<div><h3>${escapeHtml(m.name)}</h3><p>${money(m.price * i.qty)}</p></div><div class="quantity"><button type="button" data-qty="${i.id}" data-delta="-1" aria-label="Remove one ${escapeHtml(m.name)}">−</button><span>${i.qty}</span><button type="button" data-qty="${i.id}" data-delta="1" aria-label="Add one ${escapeHtml(m.name)}"${i.qty >= 10 ? " disabled" : ""}>+</button></div></div>`;
         })
         .join("") +
       `<div class="bag-total"><span>Demo subtotal</span><strong>${money(items.reduce((n, i) => n + menuById.get(i.id).price * i.qty, 0))}</strong></div>`
